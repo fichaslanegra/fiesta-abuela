@@ -50,15 +50,17 @@ const sb = supabase.createClient('https://wtogcdkalzqgvjozghen.supabase.co',
 const $ = n => '$' + n.toLocaleString('es-MX');
 const FAMS = ['Pedro','Mago','Juan','Francisco','Cecilia','Esperanza'];
 async function load() {
-  const [p, pay, e] = await Promise.all([
+  const [p, pay, e, sp] = await Promise.all([
     sb.from('fiesta_people').select('*').order('sort'),
     sb.from('fiesta_payments').select('*'),
-    sb.from('fiesta_expenses').select('*').order('sort')]);
+    sb.from('fiesta_expenses').select('*').order('sort'),
+    sb.from('fiesta_spends').select('*')]);
   if (p.error) { document.getElementById('app').innerHTML = '<p class="sub">No se pudo cargar. Reintentando…</p>'; return; }
   const paid = {}; (pay.data||[]).forEach(x => paid[x.person_id] = (paid[x.person_id]||0) + x.amount);
   const recv = {}; let sinAsig = 0;
   (pay.data||[]).forEach(x => { if (x.received_by) recv[x.received_by] = (recv[x.received_by]||0) + x.amount; else sinAsig += x.amount; });
-  const gast = {}; (pay.data||[]).forEach(x => { if (x.received_by && x.destino) gast[x.received_by] = (gast[x.received_by]||0) + x.amount; });
+  const gast = {}; (sp.data||[]).forEach(x => { gast[x.receiver] = (gast[x.receiver]||0) + x.amount; });
+  const expName = id => { const x = (e.data||[]).find(y=>y.id===id); return x ? x.name : 'Gasto'; };
   const people = p.data.map(x => ({...x, paid: paid[x.id]||0}));
   const total = people.reduce((s,x)=>s+x.amount,0), cobrado = people.reduce((s,x)=>s+x.paid,0);
   const gastos = (e.data||[]).reduce((s,x)=>s+x.amount,0);
@@ -105,14 +107,20 @@ async function load() {
   const hist = [...(pay.data||[])].sort((a,b) => (b.created_at||'').localeCompare(a.created_at||''));
   const fdate = s => { if (!s) return ''; const d = new Date(s); return d.toLocaleDateString('es-MX',{day:'numeric',month:'short'}); };
   const prow = p => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #ead9bd;font-size:14.5px">
-      <span><b>${byId[p.person_id]||''}</b> abonó <b class="green">${$(p.amount)}</b><br><span style="color:#7a6a58;font-size:13px">destino: ${p.destino||'sin destino'}${p.created_at?` · ${fdate(p.created_at)}`:''}</span></span></div>`;
+      <span><b>${byId[p.person_id]||''}</b> abonó <b class="green">${$(p.amount)}</b>${p.created_at?`<br><span style="color:#7a6a58;font-size:13px">${fdate(p.created_at)}</span>`:''}</span></div>`;
   let histHtml = '';
   for (const r of ['Emmanuel','Alejandra']) {
     const g = hist.filter(p => p.received_by === r);
     const gt = g.reduce((s,p)=>s+p.amount,0);
-    const gg = g.filter(p => p.destino).reduce((s,p)=>s+p.amount,0);
+    const sps = [...(sp.data||[])].filter(s=>s.receiver===r).sort((a,b) => (b.created_at||'').localeCompare(a.created_at||''));
+    const gg = sps.reduce((s,x)=>s+x.amount,0);
     histHtml += `<p style="font-weight:800;color:#a87f14;font-size:13.5px;letter-spacing:.4px;margin:12px 0 2px">LE ABONARON A ${r.toUpperCase()} — ${$(gt)} · GASTÓ ${$(gg)} · LE QUEDA ${$(gt-gg)}</p>` +
       (g.length ? g.map(prow).join('') : '<p style="color:#7a6a58;font-size:14px">Todavía nadie le ha abonado.</p>');
+    if (sps.length) {
+      histHtml += `<p style="font-weight:800;color:#b3271e;font-size:13px;letter-spacing:.4px;margin:10px 0 2px">¿EN QUÉ LO GASTÓ ${r.toUpperCase()}?</p>` +
+        sps.map(s=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #ead9bd;font-size:14.5px">
+      <span>💸 Pagó <b>${$(s.amount)}</b> → <b>${expName(s.expense_id)}</b>${s.created_at?`<br><span style="color:#7a6a58;font-size:13px">${fdate(s.created_at)}</span>`:''}</span></div>`).join('');
+    }
   }
   const gna = hist.filter(p => !p.received_by);
   if (gna.length) {
