@@ -144,9 +144,12 @@ function render() {
   for (const x of EXPENSES) {
     h += `<div class="gasto"><span>${x.name}${x.amount===0?' <span style="color:#9a8a74;font-size:12.5px">(por cotizar)</span>':''}</span>
       <span class="row"><input type="number" id="exp${x.id}" value="${x.amount||''}" placeholder="0" min="0">
-      <button class="b-gray" onclick="saveExp(${x.id})">Guardar</button></span></div>`;
+      <button class="b-gray" onclick="saveExp(${x.id})">Guardar</button>
+      <button class="b-red" onclick="delExpense(${x.id},'${x.name}')">✕</button></span></div>`;
   }
-  h += `</div>`;
+  h += `<div class="row" style="margin-top:10px"><input type="text" id="newExpName" placeholder="Nuevo gasto (ej. Tortillas)" style="flex:2">
+    <input type="number" id="newExpAmt" placeholder="Precio" min="0">
+    <button class="b-green" onclick="addExpense()">➕ Agregar</button></div></div>`;
   document.getElementById('app').innerHTML = h;
   applyFilter();
 }
@@ -185,6 +188,22 @@ async function delPay(pid) {
   if (!confirm('¿Borrar este abono?')) return;
   const r = await sb.from('fiesta_payments').delete().eq('id', pid);
   if (r.error) { alert('No se pudo borrar.'); return; }
+  load();
+}
+async function addExpense() {
+  const name = document.getElementById('newExpName').value.trim();
+  const amount = parseInt(document.getElementById('newExpAmt').value, 10) || 0;
+  if (!name) { alert('Escribe el nombre del gasto.'); return; }
+  const id = Math.max(0, ...EXPENSES.map(e=>e.id)) + 1;
+  const sort = Math.max(0, ...EXPENSES.map(e=>e.sort)) + 1;
+  const r = await sb.from('fiesta_expenses').insert({id, name, amount, sort});
+  if (r.error) { alert('No se pudo agregar. Revisa tu internet.'); return; }
+  load();
+}
+async function delExpense(id, name) {
+  if (!confirm('¿Borrar el gasto "' + name + '"?')) return;
+  const r = await sb.from('fiesta_expenses').delete().eq('id', id);
+  if (r.error) { alert('No se pudo borrar: puede que ya tenga destinos desde una bolsa.'); return; }
   load();
 }
 async function saveExp(id) {
