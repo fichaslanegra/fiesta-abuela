@@ -97,7 +97,7 @@ async function load() {
     <div><div class="l">Gastos hasta hoy</div><div class="n">${$(gastos)}</div></div>
     <div><div class="l">Sobra p/ otros gastos</div><div class="n green">${$(total-gastos)}</div></div></div></div>`;
   h += `<div class="card"><p style="font-weight:800;color:#a87f14;font-size:13px;letter-spacing:.5px;margin-bottom:8px">¿A QUIÉN LE HAN ABONADO?</p><div class="sumrow">
-    <div><div class="l">Le abonaron a</div><div class="n">Emanuel</div><div class="n green">${$(recv['Emanuel']||0)}</div></div>
+    <div><div class="l">Le abonaron a</div><div class="n">Emmanuel</div><div class="n green">${$(recv['Emmanuel']||0)}</div></div>
     <div><div class="l">Le abonaron a</div><div class="n">Alejandra</div><div class="n green">${$(recv['Alejandra']||0)}</div></div>
     ${sinAsig?`<div><div class="l">Sin asignar</div><div class="n" style="margin-top:22px">${$(sinAsig)}</div></div>`:''}</div></div>`;
   document.getElementById('app').innerHTML = h;

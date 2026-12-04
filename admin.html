@@ -58,7 +58,7 @@ const sb = supabase.createClient('https://wtogcdkalzqgvjozghen.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind0b2djZGthbHpxZ3Zqb3pnaGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Mjc4ODcsImV4cCI6MjExMTMwMzg4N30.DfVhgce-bZtNJa_2x4sYejHcJC0eBxEahgkwv_UweMY');
 const $ = n => '$' + n.toLocaleString('es-MX');
 const FAMS = ['Pedro','Mago','Juan','Francisco','Cecilia','Esperanza'];
-let PEOPLE = [], PAYMENTS = [], EXPENSES = [], RECV = 'Emanuel';
+let PEOPLE = [], PAYMENTS = [], EXPENSES = [], RECV = 'Emmanuel';
 function setRecv(v) { RECV = v; render(); }
 function recvSum(name) { return PAYMENTS.filter(p=>p.received_by===name).reduce((s,p)=>s+p.amount,0); }
 async function entrar() {
@@ -89,9 +89,9 @@ function render() {
     <div><div class="l">Falta</div><div class="n red">${$(total-cobrado)}</div></div></div>
     <div class="bar"><div style="width:${pct}%"></div></div>
     <p class="sub" style="margin:6px 0 0">Avance ${pct}% · Gastos ${$(gastos)} · Sobra ${$(total-gastos)}</p>
-    <p class="sub" style="margin:4px 0 0">Recibió Emanuel <b class="green">${$(recvSum('Emanuel'))}</b> · Recibió Alejandra <b class="green">${$(recvSum('Alejandra'))}</b></p></div>
+    <p class="sub" style="margin:4px 0 0">Recibió Emmanuel <b class="green">${$(recvSum('Emmanuel'))}</b> · Recibió Alejandra <b class="green">${$(recvSum('Alejandra'))}</b></p></div>
   <div class="card" style="text-align:center"><span style="font-weight:700;font-size:14.5px">Los abonos que capture los recibió: </span>
-    <button class="${RECV==='Emanuel'?'b-green':'b-gray'}" onclick="setRecv('Emanuel')">Emanuel</button>
+    <button class="${RECV==='Emmanuel'?'b-green':'b-gray'}" onclick="setRecv('Emmanuel')">Emmanuel</button>
     <button class="${RECV==='Alejandra'?'b-green':'b-gray'}" onclick="setRecv('Alejandra')">Alejandra</button></div>`;
   for (const f of FAMS) {
     const g = PEOPLE.filter(x=>x.family===f); if (!g.length) continue;
