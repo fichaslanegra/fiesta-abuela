@@ -58,8 +58,20 @@ const sb = supabase.createClient('https://wtogcdkalzqgvjozghen.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind0b2djZGthbHpxZ3Zqb3pnaGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Mjc4ODcsImV4cCI6MjExMTMwMzg4N30.DfVhgce-bZtNJa_2x4sYejHcJC0eBxEahgkwv_UweMY');
 const $ = n => '$' + n.toLocaleString('es-MX');
 const FAMS = ['Pedro','Mago','Juan','Francisco','Cecilia','Esperanza'];
-let PEOPLE = [], PAYMENTS = [], EXPENSES = [], RECV = 'Emmanuel', DEST = '';
+let PEOPLE = [], PAYMENTS = [], EXPENSES = [], RECV = 'Emmanuel', DEST = '', FILTER = '';
 function setRecv(v) { RECV = v; render(); }
+function setDest(v) { DEST = v; render(); }
+function applyFilter() { document.querySelectorAll('.pcard').forEach(c => c.style.display = c.dataset.name.includes(FILTER) ? '' : 'none'); }
+async function setPayDest(id, v) {
+  const r = await sb.from('fiesta_payments').update({destino: v || null}).eq('id', id);
+  if (r.error) { alert('Error: ' + r.error.message); return; }
+  load();
+}
+async function setPayRecv(id, v) {
+  const r = await sb.from('fiesta_payments').update({received_by: v || null}).eq('id', id);
+  if (r.error) { alert('Error: ' + r.error.message); return; }
+  load();
+}
 function recvSum(name) { return PAYMENTS.filter(p=>p.received_by===name).reduce((s,p)=>s+p.amount,0); }
 function gastSum(name) { return PAYMENTS.filter(p=>p.received_by===name && p.destino).reduce((s,p)=>s+p.amount,0); }
 async function entrar() {
@@ -91,14 +103,12 @@ function render() {
     <div class="bar"><div style="width:${pct}%"></div></div>
     <p class="sub" style="margin:6px 0 0">Avance ${pct}% · Gastos ${$(gastos)} · Sobra ${$(total-gastos)}</p>
     <p class="sub" style="margin:4px 0 0">Recibió Emmanuel <b class="green">${$(recvSum('Emmanuel'))}</b> (gastó ${$(gastSum('Emmanuel'))}) · Recibió Alejandra <b class="green">${$(recvSum('Alejandra'))}</b> (gastó ${$(gastSum('Alejandra'))})</p></div>
-  <div class="card" style="text-align:center"><span style="font-weight:700;font-size:14.5px">Los abonos que capture los recibió: </span>
-    <button class="${RECV==='Emmanuel'?'b-green':'b-gray'}" onclick="setRecv('Emmanuel')">Emmanuel</button>
-    <button class="${RECV==='Alejandra'?'b-green':'b-gray'}" onclick="setRecv('Alejandra')">Alejandra</button>
-    <div style="margin-top:10px"><span style="font-weight:700;font-size:14.5px">Destino del abono: </span>
-    <select onchange="DEST=this.value" style="border:1.5px solid #d8c49a;border-radius:9px;padding:8px 10px;font-size:15px;background:#fffdf8">
-      <option value="" ${DEST===''?'selected':''}>Sin destino (general)</option>
-      ${EXPENSES.map(e=>`<option value="${e.name}" ${DEST===e.name?'selected':''}>${e.name}</option>`).join('')}
-    </select></div></div>`;
+  <div class="card" style="position:sticky;top:6px;z-index:10;box-shadow:0 2px 10px rgba(90,60,20,.18)">
+    <div style="text-align:center"><span style="font-weight:700;font-size:14.5px">Destino de los abonos nuevos: </span><br>
+    <button class="${DEST===''?'b-gold':'b-gray'}" onclick="setDest('')">Sin destino</button>
+    ${EXPENSES.map(e=>`<button class="${DEST===e.name?'b-gold':'b-gray'}" onclick="setDest('${e.name}')">${e.name}</button>`).join(' ')}</div>
+    <input placeholder="🔎 Buscar persona…" value="${FILTER}" oninput="FILTER=this.value.toLowerCase(); applyFilter()" style="width:100%;margin-top:10px;border:1.5px solid #d8c49a;border-radius:9px;padding:9px 11px;font-size:15px;background:#fffdf8">
+  </div>`;
   for (const f of FAMS) {
     const g = PEOPLE.filter(x=>x.family===f); if (!g.length) continue;
     const ft = g.reduce((s,x)=>s+x.amount,0), fp = g.reduce((s,x)=>s+paidOf(x.id),0);
@@ -106,13 +116,22 @@ function render() {
     for (const x of g) {
       const paid = paidOf(x.id), falta = x.amount - paid;
       const pays = PAYMENTS.filter(p=>p.person_id===x.id)
-        .map(p=>`<span class="pay">${$(p.amount)}${p.received_by?` · ${p.received_by}`:' · s/a'}${p.destino?` · ${p.destino}`:''} <button class="b-red" onclick="delPay(${p.id})">✕</button></span>`).join('');
-      h += `<div class="person"><div class="nm">${x.name}${x.note?` <span style="color:#7a6a58;font-weight:400;font-size:13px">(${x.note})</span>`:''}</div>
+        .map(p=>`<span class="pay">${$(p.amount)} <select onchange="setPayRecv(${p.id}, this.value)" style="border:1px solid #d8c49a;border-radius:6px;padding:2px 3px;font-size:12.5px;background:#fff">
+          <option value="" ${!p.received_by?'selected':''}>¿quién recibió?</option>
+          <option value="Emmanuel" ${p.received_by==='Emmanuel'?'selected':''}>Emmanuel</option>
+          <option value="Alejandra" ${p.received_by==='Alejandra'?'selected':''}>Alejandra</option>
+        </select> <select onchange="setPayDest(${p.id}, this.value)" style="border:1px solid #d8c49a;border-radius:6px;padding:2px 3px;font-size:12.5px;background:#fff">
+          <option value="" ${!p.destino?'selected':''}>sin destino</option>
+          ${EXPENSES.map(e=>`<option value="${e.name}" ${p.destino===e.name?'selected':''}>${e.name}</option>`).join('')}
+        </select> <button class="b-red" onclick="delPay(${p.id})">✕</button></span>`).join('');
+      h += `<div class="person pcard" data-name="${x.name.toLowerCase()}"><div class="nm">${x.name}${x.note?` <span style="color:#7a6a58;font-weight:400;font-size:13px">(${x.note})</span>`:''}</div>
         <div class="dt">Cuota ${$(x.amount)} · Abonó ${$(paid)} · ${falta===0?'<span class="pagado">PAGADO ✓</span>':`Falta <b class="red">${$(falta)}</b>`}</div>
         ${pays?`<div>${pays}</div>`:''}
         ${falta>0?`<div class="row" style="margin-top:8px"><input type="number" id="amt${x.id}" placeholder="Cantidad" min="1" max="${falta}">
-        <button class="b-green" onclick="addPay(${x.id})">Abonar</button>
-        <button class="b-gold" onclick="payAll(${x.id},${falta})">Pagó todo</button></div>`:''}</div>`;
+        <button class="b-green" onclick="addPay(${x.id},'Emmanuel')">Abonó a Emmanuel</button>
+        <button class="b-gold" onclick="addPay(${x.id},'Alejandra')">Abonó a Alejandra</button></div>
+        <div class="row" style="margin-top:6px"><button class="b-gray" onclick="payAll(${x.id},${falta},'Emmanuel')">Pagó todo → Emmanuel</button>
+        <button class="b-gray" onclick="payAll(${x.id},${falta},'Alejandra')">Pagó todo → Alejandra</button></div>`:''}</div>`;
     }
   }
   h += `<div class="fam" style="background:#1e6b34">GASTOS<span>total ${$(gastos)}</span></div><div class="card">`;
@@ -123,19 +142,20 @@ function render() {
   }
   h += `</div>`;
   document.getElementById('app').innerHTML = h;
+  applyFilter();
 }
-async function addPay(id) {
+async function addPay(id, recv) {
   const el = document.getElementById('amt'+id);
   const v = parseInt(el.value, 10);
   const x = PEOPLE.find(p=>p.id===id), falta = x.amount - paidOf(id);
   if (!v || v <= 0) { alert('Pon la cantidad del abono.'); return; }
   if (v > falta) { alert('Ese abono pasa de lo que falta (' + $(falta) + ').'); return; }
-  const r = await sb.from('fiesta_payments').insert({person_id:id, amount:v, received_by:RECV, destino:DEST||null});
+  const r = await sb.from('fiesta_payments').insert({person_id:id, amount:v, received_by:recv, destino:DEST||null});
   if (r.error) { alert('No se pudo guardar. Revisa tu internet.'); return; }
   load();
 }
-async function payAll(id, falta) {
-  const r = await sb.from('fiesta_payments').insert({person_id:id, amount:falta, received_by:RECV, destino:DEST||null});
+async function payAll(id, falta, recv) {
+  const r = await sb.from('fiesta_payments').insert({person_id:id, amount:falta, received_by:recv, destino:DEST||null});
   if (r.error) { alert('No se pudo guardar.'); return; }
   load();
 }
