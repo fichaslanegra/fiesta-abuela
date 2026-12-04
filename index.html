@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fiesta de la Abuela — Cooperación</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #fdf6ec; color: #2b2118; }
+  .strip { height: 10px; background: repeating-linear-gradient(90deg,#b3271e 0 60px,#1e6b34 60px 120px,#c9a227 120px 180px); }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { text-align: center; color: #b3271e; font-size: 30px; letter-spacing: .5px; }
+  .sub { text-align: center; color: #7a6a58; margin: 2px 0 14px; }
+  .card { background: #fff; border: 1px solid #ead9bd; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(90,60,20,.06); }
+  .sumrow { display: flex; justify-content: space-between; text-align: center; }
+  .sumrow .n { font-size: 21px; font-weight: 800; }
+  .sumrow .l { font-size: 12px; color: #7a6a58; }
+  .green { color: #1e6b34; } .red { color: #b3271e; } .gold { color: #a87f14; }
+  .bar { height: 12px; background: #f0e3cb; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+  .bar > div { height: 100%; background: #1e6b34; border-radius: 6px; }
+  .cuotas { text-align: center; font-size: 13px; color: #7a6a58; line-height: 1.5; margin-bottom: 14px; }
+  .fam { background: #b3271e; color: #fff; border-radius: 10px; padding: 8px 14px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; margin: 16px 0 4px; }
+  .fam span { font-weight: 600; font-size: 13px; opacity: .92; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11px; color: #7a6a58; text-align: right; padding: 4px 2px; }
+  th:first-child { text-align: left; }
+  td { padding: 5px 2px; font-size: 15px; text-align: right; white-space: nowrap; }
+  td:first-child { text-align: left; white-space: normal; }
+  .head td { font-weight: 800; font-size: 16px; }
+  .gen { font-size: 11px; font-weight: 800; color: #a87f14; letter-spacing: .6px; padding-top: 8px; text-align: left !important; }
+  .note { color: #7a6a58; font-size: 13px; }
+  .pagado { color: #1e6b34; font-weight: 800; }
+  .gasto td { font-size: 15px; }
+  .muted { color: #9a8a74; }
+  .foot { text-align: center; color: #7a6a58; font-size: 12.5px; margin-top: 18px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="strip"></div>
+<div class="wrap">
+  <h1>🎄 FIESTA DE LA ABUELA 🎄</h1>
+  <p class="sub">¿Cómo va la cooperación?</p>
+  <div id="app"><p class="sub">Cargando…</p></div>
+  <p class="foot">Lista informativa de solo lectura — se actualiza sola.<br>Los abonos se registran con Emmanuel.</p>
+</div>
+<script>
+const sb = supabase.createClient('https://wtogcdkalzqgvjozghen.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind0b2djZGthbHpxZ3Zqb3pnaGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Mjc4ODcsImV4cCI6MjExMTMwMzg4N30.DfVhgce-bZtNJa_2x4sYejHcJC0eBxEahgkwv_UweMY');
+const $ = n => '$' + n.toLocaleString('es-MX');
+const FAMS = ['Pedro','Mago','Juan','Francisco','Cecilia','Esperanza'];
+async function load() {
+  const [p, pay, e] = await Promise.all([
+    sb.from('fiesta_people').select('*').order('sort'),
+    sb.from('fiesta_payments').select('*'),
+    sb.from('fiesta_expenses').select('*').order('sort')]);
+  if (p.error) { document.getElementById('app').innerHTML = '<p class="sub">No se pudo cargar. Reintentando…</p>'; return; }
+  const paid = {}; (pay.data||[]).forEach(x => paid[x.person_id] = (paid[x.person_id]||0) + x.amount);
+  const people = p.data.map(x => ({...x, paid: paid[x.id]||0}));
+  const total = people.reduce((s,x)=>s+x.amount,0), cobrado = people.reduce((s,x)=>s+x.paid,0);
+  const gastos = (e.data||[]).reduce((s,x)=>s+x.amount,0);
+  const pct = total ? Math.round(cobrado/total*100) : 0;
+  let h = `<div class="card"><div class="sumrow">
+    <div><div class="l">Se colecta</div><div class="n">${$(total)}</div></div>
+    <div><div class="l">Ya se abonó</div><div class="n green">${$(cobrado)}</div></div>
+    <div><div class="l">Falta por cobrar</div><div class="n red">${$(total-cobrado)}</div></div></div>
+    <div class="bar"><div style="width:${pct}%"></div></div>
+    <p class="sub" style="margin:6px 0 0">Avance ${pct}%</p></div>`;
+  h += `<p class="cuotas">Cuotas: hijo con acompañante $3,200 · hija sin acompañante $2,500 ·<br>nieto con acompañante $1,750 · nieto solo $950 · bisnieta $250</p>`;
+  for (const f of FAMS) {
+    const g = people.filter(x=>x.family===f); if (!g.length) continue;
+    const ft = g.reduce((s,x)=>s+x.amount,0), fp = g.reduce((s,x)=>s+x.paid,0);
+    h += `<div class="fam">FAMILIA ${f.toUpperCase()}<span>${$(ft)} · abonó ${$(fp)}</span></div><table>
+      <tr><th></th><th>CUOTA</th><th>ABONÓ</th><th>FALTA</th></tr>`;
+    const row = x => {
+      const falta = x.amount - x.paid;
+      const abono = x.paid ? `<span class="green">${$(x.paid)}</span>` : '—';
+      const fcell = falta === 0 ? '<span class="pagado">PAGADO ✓</span>' : `<span class="red">${$(falta)}</span>`;
+      return `<tr><td>${x.name}${x.note?` <span class="note">(${x.note})</span>`:''}</td><td>${$(x.amount)}</td><td>${abono}</td><td>${fcell}</td></tr>`;
+    };
+    h += `<tr class="head">${row(g[0]).replace(/^<tr[^>]*>/,'').replace(/<\/tr>$/,'')}</tr>`;
+    const nietos = g.slice(1).filter(x=>!x.note), bis = g.slice(1).filter(x=>x.note);
+    if (nietos.length) { h += `<tr><td class="gen" colspan="4">SUS HIJOS (NIETOS):</td></tr>` + nietos.map(row).join(''); }
+    if (bis.length) { h += `<tr><td class="gen" colspan="4">BISNIETAS:</td></tr>` + bis.map(row).join(''); }
+    h += `</table>`;
+  }
+  h += `<div class="fam" style="background:#1e6b34">¿EN QUÉ SE GASTA?<span>${$(gastos)}</span></div><table>`;
+  for (const x of (e.data||[])) {
+    h += x.amount > 0
+      ? `<tr class="gasto"><td>${x.name}</td><td>${$(x.amount)}</td></tr>`
+      : `<tr class="gasto"><td class="muted">${x.name}</td><td class="muted">por cotizar</td></tr>`;
+  }
+  h += `</table><div class="card" style="margin-top:14px"><div class="sumrow">
+    <div><div class="l">Total a colectar</div><div class="n gold">${$(total)}</div></div>
+    <div><div class="l">Gastos hasta hoy</div><div class="n">${$(gastos)}</div></div>
+    <div><div class="l">Sobra p/ otros gastos</div><div class="n green">${$(total-gastos)}</div></div></div></div>`;
+  document.getElementById('app').innerHTML = h;
+}
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>
