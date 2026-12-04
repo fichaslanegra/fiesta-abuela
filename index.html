@@ -58,6 +58,7 @@ async function load() {
   const paid = {}; (pay.data||[]).forEach(x => paid[x.person_id] = (paid[x.person_id]||0) + x.amount);
   const recv = {}; let sinAsig = 0;
   (pay.data||[]).forEach(x => { if (x.received_by) recv[x.received_by] = (recv[x.received_by]||0) + x.amount; else sinAsig += x.amount; });
+  const gast = {}; (pay.data||[]).forEach(x => { if (x.received_by && x.destino) gast[x.received_by] = (gast[x.received_by]||0) + x.amount; });
   const people = p.data.map(x => ({...x, paid: paid[x.id]||0}));
   const total = people.reduce((s,x)=>s+x.amount,0), cobrado = people.reduce((s,x)=>s+x.paid,0);
   const gastos = (e.data||[]).reduce((s,x)=>s+x.amount,0);
@@ -97,8 +98,8 @@ async function load() {
     <div><div class="l">Gastos hasta hoy</div><div class="n">${$(gastos)}</div></div>
     <div><div class="l">Sobra p/ otros gastos</div><div class="n green">${$(total-gastos)}</div></div></div></div>`;
   h += `<div class="card"><p style="font-weight:800;color:#a87f14;font-size:13px;letter-spacing:.5px;margin-bottom:8px">¿A QUIÉN LE HAN ABONADO?</p><div class="sumrow">
-    <div><div class="l">Le abonaron a</div><div class="n">Emmanuel</div><div class="n green">${$(recv['Emmanuel']||0)}</div></div>
-    <div><div class="l">Le abonaron a</div><div class="n">Alejandra</div><div class="n green">${$(recv['Alejandra']||0)}</div></div>
+    <div><div class="l">Le abonaron a</div><div class="n">Emmanuel</div><div class="n green">${$(recv['Emmanuel']||0)}</div><div class="l">gastó ${$(gast['Emmanuel']||0)} · le queda ${$((recv['Emmanuel']||0)-(gast['Emmanuel']||0))}</div></div>
+    <div><div class="l">Le abonaron a</div><div class="n">Alejandra</div><div class="n green">${$(recv['Alejandra']||0)}</div><div class="l">gastó ${$(gast['Alejandra']||0)} · le queda ${$((recv['Alejandra']||0)-(gast['Alejandra']||0))}</div></div>
     ${sinAsig?`<div><div class="l">Sin asignar</div><div class="n" style="margin-top:22px">${$(sinAsig)}</div></div>`:''}</div></div>`;
   const byId = {}; people.forEach(x => byId[x.id] = x.name);
   const hist = [...(pay.data||[])].sort((a,b) => (b.created_at||'').localeCompare(a.created_at||''));
@@ -109,7 +110,8 @@ async function load() {
   for (const r of ['Emmanuel','Alejandra']) {
     const g = hist.filter(p => p.received_by === r);
     const gt = g.reduce((s,p)=>s+p.amount,0);
-    histHtml += `<p style="font-weight:800;color:#a87f14;font-size:13.5px;letter-spacing:.4px;margin:12px 0 2px">LE ABONARON A ${r.toUpperCase()} — ${$(gt)}</p>` +
+    const gg = g.filter(p => p.destino).reduce((s,p)=>s+p.amount,0);
+    histHtml += `<p style="font-weight:800;color:#a87f14;font-size:13.5px;letter-spacing:.4px;margin:12px 0 2px">LE ABONARON A ${r.toUpperCase()} — ${$(gt)} · GASTÓ ${$(gg)} · LE QUEDA ${$(gt-gg)}</p>` +
       (g.length ? g.map(prow).join('') : '<p style="color:#7a6a58;font-size:14px">Todavía nadie le ha abonado.</p>');
   }
   const gna = hist.filter(p => !p.received_by);
