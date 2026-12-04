@@ -58,7 +58,9 @@ const sb = supabase.createClient('https://wtogcdkalzqgvjozghen.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind0b2djZGthbHpxZ3Zqb3pnaGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Mjc4ODcsImV4cCI6MjExMTMwMzg4N30.DfVhgce-bZtNJa_2x4sYejHcJC0eBxEahgkwv_UweMY');
 const $ = n => '$' + n.toLocaleString('es-MX');
 const FAMS = ['Pedro','Mago','Juan','Francisco','Cecilia','Esperanza'];
-let PEOPLE = [], PAYMENTS = [], EXPENSES = [];
+let PEOPLE = [], PAYMENTS = [], EXPENSES = [], RECV = 'Emanuel';
+function setRecv(v) { RECV = v; render(); }
+function recvSum(name) { return PAYMENTS.filter(p=>p.received_by===name).reduce((s,p)=>s+p.amount,0); }
 async function entrar() {
   const v = document.getElementById('pin').value.trim();
   const r = await sb.from('fiesta_settings').select('value').eq('key','staff_pin').single();
@@ -86,7 +88,11 @@ function render() {
     <div><div class="l">Ya se abonó</div><div class="n green">${$(cobrado)}</div></div>
     <div><div class="l">Falta</div><div class="n red">${$(total-cobrado)}</div></div></div>
     <div class="bar"><div style="width:${pct}%"></div></div>
-    <p class="sub" style="margin:6px 0 0">Avance ${pct}% · Gastos ${$(gastos)} · Sobra ${$(total-gastos)}</p></div>`;
+    <p class="sub" style="margin:6px 0 0">Avance ${pct}% · Gastos ${$(gastos)} · Sobra ${$(total-gastos)}</p>
+    <p class="sub" style="margin:4px 0 0">Recibió Emanuel <b class="green">${$(recvSum('Emanuel'))}</b> · Recibió Alejandra <b class="green">${$(recvSum('Alejandra'))}</b></p></div>
+  <div class="card" style="text-align:center"><span style="font-weight:700;font-size:14.5px">Los abonos que capture los recibió: </span>
+    <button class="${RECV==='Emanuel'?'b-green':'b-gray'}" onclick="setRecv('Emanuel')">Emanuel</button>
+    <button class="${RECV==='Alejandra'?'b-green':'b-gray'}" onclick="setRecv('Alejandra')">Alejandra</button></div>`;
   for (const f of FAMS) {
     const g = PEOPLE.filter(x=>x.family===f); if (!g.length) continue;
     const ft = g.reduce((s,x)=>s+x.amount,0), fp = g.reduce((s,x)=>s+paidOf(x.id),0);
@@ -94,7 +100,7 @@ function render() {
     for (const x of g) {
       const paid = paidOf(x.id), falta = x.amount - paid;
       const pays = PAYMENTS.filter(p=>p.person_id===x.id)
-        .map(p=>`<span class="pay">${$(p.amount)} <button class="b-red" onclick="delPay(${p.id})">✕</button></span>`).join('');
+        .map(p=>`<span class="pay">${$(p.amount)}${p.received_by?` · ${p.received_by}`:' · s/a'} <button class="b-red" onclick="delPay(${p.id})">✕</button></span>`).join('');
       h += `<div class="person"><div class="nm">${x.name}${x.note?` <span style="color:#7a6a58;font-weight:400;font-size:13px">(${x.note})</span>`:''}</div>
         <div class="dt">Cuota ${$(x.amount)} · Abonó ${$(paid)} · ${falta===0?'<span class="pagado">PAGADO ✓</span>':`Falta <b class="red">${$(falta)}</b>`}</div>
         ${pays?`<div>${pays}</div>`:''}
@@ -118,12 +124,12 @@ async function addPay(id) {
   const x = PEOPLE.find(p=>p.id===id), falta = x.amount - paidOf(id);
   if (!v || v <= 0) { alert('Pon la cantidad del abono.'); return; }
   if (v > falta) { alert('Ese abono pasa de lo que falta (' + $(falta) + ').'); return; }
-  const r = await sb.from('fiesta_payments').insert({person_id:id, amount:v});
+  const r = await sb.from('fiesta_payments').insert({person_id:id, amount:v, received_by:RECV});
   if (r.error) { alert('No se pudo guardar. Revisa tu internet.'); return; }
   load();
 }
 async function payAll(id, falta) {
-  const r = await sb.from('fiesta_payments').insert({person_id:id, amount:falta});
+  const r = await sb.from('fiesta_payments').insert({person_id:id, amount:falta, received_by:RECV});
   if (r.error) { alert('No se pudo guardar.'); return; }
   load();
 }

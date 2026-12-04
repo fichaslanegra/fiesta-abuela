@@ -56,6 +56,8 @@ async function load() {
     sb.from('fiesta_expenses').select('*').order('sort')]);
   if (p.error) { document.getElementById('app').innerHTML = '<p class="sub">No se pudo cargar. Reintentando…</p>'; return; }
   const paid = {}; (pay.data||[]).forEach(x => paid[x.person_id] = (paid[x.person_id]||0) + x.amount);
+  const recv = {}; let sinAsig = 0;
+  (pay.data||[]).forEach(x => { if (x.received_by) recv[x.received_by] = (recv[x.received_by]||0) + x.amount; else sinAsig += x.amount; });
   const people = p.data.map(x => ({...x, paid: paid[x.id]||0}));
   const total = people.reduce((s,x)=>s+x.amount,0), cobrado = people.reduce((s,x)=>s+x.paid,0);
   const gastos = (e.data||[]).reduce((s,x)=>s+x.amount,0);
@@ -94,6 +96,10 @@ async function load() {
     <div><div class="l">Total a colectar</div><div class="n gold">${$(total)}</div></div>
     <div><div class="l">Gastos hasta hoy</div><div class="n">${$(gastos)}</div></div>
     <div><div class="l">Sobra p/ otros gastos</div><div class="n green">${$(total-gastos)}</div></div></div></div>`;
+  h += `<div class="card"><p style="font-weight:800;color:#a87f14;font-size:13px;letter-spacing:.5px;margin-bottom:8px">¿A QUIÉN LE HAN ABONADO?</p><div class="sumrow">
+    <div><div class="l">Le abonaron a</div><div class="n">Emanuel</div><div class="n green">${$(recv['Emanuel']||0)}</div></div>
+    <div><div class="l">Le abonaron a</div><div class="n">Alejandra</div><div class="n green">${$(recv['Alejandra']||0)}</div></div>
+    ${sinAsig?`<div><div class="l">Sin asignar</div><div class="n" style="margin-top:22px">${$(sinAsig)}</div></div>`:''}</div></div>`;
   document.getElementById('app').innerHTML = h;
 }
 load(); setInterval(load, 30000);
