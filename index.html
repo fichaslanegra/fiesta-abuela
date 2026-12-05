@@ -70,7 +70,8 @@ async function load() {
   const paid = {}; (pay.data||[]).forEach(x => paid[x.person_id] = (paid[x.person_id]||0) + x.amount);
   const recv = {}; let sinAsig = 0;
   (pay.data||[]).forEach(x => { if (x.received_by) recv[x.received_by] = (recv[x.received_by]||0) + x.amount; else sinAsig += x.amount; });
-  const gast = {}; (sp.data||[]).forEach(x => { gast[x.receiver] = (gast[x.receiver]||0) + x.amount; });
+  const gast = {}; (sp.data||[]).forEach(x => { gast[x.receiver] = (gast[x.receiver]||0) + x.amount; }); 
+ const abon = {}; (sp.data||[]).forEach(x => { abon[x.expense_id] = (abon[x.expense_id]||0) + x.amount; });
   const expName = id => { const x = (e.data||[]).find(y=>y.id===id); return x ? x.name : 'Gasto'; };
   const people = p.data.map(x => ({...x, paid: paid[x.id]||0}));
   const total = people.reduce((s,x)=>s+x.amount,0), cobrado = people.reduce((s,x)=>s+x.paid,0);
@@ -100,11 +101,18 @@ async function load() {
     if (bis.length) { h += `<tr><td class="gen" colspan="4">BISNIETAS:</td></tr>` + bis.map(row).join(''); }
     h += `</table>`;
   }
-  h += `<div class="fam" style="background:#1e6b34">¿EN QUÉ SE GASTA?<span>${$(gastos)}</span></div><table>`;
+  h += `<div class="fam" style="background:#1e6b34">¿EN QUÉ SE GASTA?<span>${$(gastos)}</span></div><table>
+      <tr><th></th><th>COSTO</th><th>ABONADO</th><th>FALTA</th></tr>`;
   for (const x of (e.data||[])) {
-    h += x.amount > 0
-      ? `<tr class="gasto"><td>${x.name}</td><td>${$(x.amount)}</td></tr>`
-      : `<tr class="gasto"><td class="muted">${x.name}</td><td class="muted">por cotizar</td></tr>`;
+    const ab = abon[x.id] || 0;
+       const abCell = ab ? `<span class="green">${$(ab)}</span>` : '—';
+       if (x.amount > 0) {
+      const falta = x.amount - ab;
+              const fCell = falta <= 0 ? '<span class="pagado">CUBIERTO ✓</span>' : `<span class="red">${$(falta)}</span>`;
+              h += `<tr class="gasto"><td>${x.name}</td><td>${$(x.amount)}</td><td>${abCell}</td><td>${fCell}</td></tr>`;
+    } else {
+              h += `<tr class="gasto"><td class="muted">${x.name}</td><td class="muted">por cotizar</td><td>${abCell}</td><td class="muted">—</td></tr>`;
+           }
   }
   h += `</table><div class="card" style="margin-top:14px"><div class="sumrow">
     <div><div class="l">Total a colectar</div><div class="n gold">${$(total)}</div></div>
