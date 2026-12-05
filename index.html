@@ -11,6 +11,9 @@
   .strip { height: 10px; background: repeating-linear-gradient(90deg,#b3271e 0 60px,#1e6b34 60px 120px,#c9a227 120px 180px); }
   .wrap { max-width: 560px; margin: 0 auto; padding: 18px 14px 40px; }
   h1 { text-align: center; color: #b3271e; font-size: 30px; letter-spacing: .5px; }
+  .mast { background: #0d0b09; margin: -18px -14px 16px; padding: 26px 16px 20px; text-align: center; border-bottom: 3px solid #c9a227; }
+  .mast img { width: 250px; max-width: 72%; display: block; margin: 0 auto; }
+  .mast .cap { color: #d8c391; font-size: 12.5px; letter-spacing: 2.5px; margin-top: 14px; font-weight: 600; }
   .sub { text-align: center; color: #7a6a58; margin: 2px 0 14px; }
   .card { background: #fff; border: 1px solid #ead9bd; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(90,60,20,.06); }
   .sumrow { display: flex; justify-content: space-between; text-align: center; }
@@ -39,7 +42,7 @@
 <body>
 <div class="strip"></div>
 <div class="wrap">
-  <h1>🎄 FIESTA DE LA ABUELA 🎄</h1>
+  <div class="mast"><img src="diseno.jpg" alt="Felices 90 Años Mamá Chuche"><div class="cap">COOPERACIÓN FAMILIAR</div></div>
   <p class="sub">¿Cómo va la cooperación?</p>
   <div id="app"><p class="sub">Cargando…</p></div>
   <p class="foot">Lista informativa de solo lectura — se actualiza sola.<br>Los abonos se registran con Emmanuel.</p>
@@ -65,8 +68,7 @@ async function load() {
   const total = people.reduce((s,x)=>s+x.amount,0), cobrado = people.reduce((s,x)=>s+x.paid,0);
   const gastos = (e.data||[]).reduce((s,x)=>s+x.amount,0);
   const pct = total ? Math.round(cobrado/total*100) : 0;
-  let h = `<div class="card" style="text-align:center;padding:10px"><img src="diseno.jpg" alt="Felices 90 Años Mamá Chuche" style="width:100%;max-width:330px;border-radius:12px;display:block;margin:0 auto"></div>`;
-  h += `<div class="card"><div class="sumrow">
+  let h = `<div class="card"><div class="sumrow">
     <div><div class="l">Se colecta</div><div class="n">${$(total)}</div></div>
     <div><div class="l">Ya se abonó</div><div class="n green">${$(cobrado)}</div></div>
     <div><div class="l">Falta por cobrar</div><div class="n red">${$(total-cobrado)}</div></div></div>
