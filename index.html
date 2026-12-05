@@ -65,7 +65,8 @@ async function load() {
   const total = people.reduce((s,x)=>s+x.amount,0), cobrado = people.reduce((s,x)=>s+x.paid,0);
   const gastos = (e.data||[]).reduce((s,x)=>s+x.amount,0);
   const pct = total ? Math.round(cobrado/total*100) : 0;
-  let h = `<div class="card"><div class="sumrow">
+  let h = `<div class="card" style="text-align:center;padding:10px"><img src="diseno.jpg" alt="Felices 90 Años Mamá Chuche" style="width:100%;max-width:330px;border-radius:12px;display:block;margin:0 auto"></div>`;
+  h += `<div class="card"><div class="sumrow">
     <div><div class="l">Se colecta</div><div class="n">${$(total)}</div></div>
     <div><div class="l">Ya se abonó</div><div class="n green">${$(cobrado)}</div></div>
     <div><div class="l">Falta por cobrar</div><div class="n red">${$(total-cobrado)}</div></div></div>
