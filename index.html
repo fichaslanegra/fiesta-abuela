@@ -83,7 +83,7 @@ async function load() {
     <div><div class="l">Falta por cobrar</div><div class="n red">${$(total-cobrado)}</div></div></div>
     <div class="bar"><div style="width:${pct}%"></div></div>
     <p class="sub" style="margin:6px 0 0">Avance ${pct}%</p></div>`;
-  h += `<p class="cuotas">Cuotas: hijo con acompañante $3,200 · hija sin acompañante $2,500 ·<br>nieto con acompañante $1,750 · nieto solo $950 · bisnieta $250</p>`;
+  h += `<p class="cuotas">Cuotas: hijo con acompañante $3,335 · hija sin acompañante $2,635 ·<br>nieto con acompañante $1,885 · nieto solo $1,085 · bisnieta $385</p>`;
   for (const f of FAMS) {
     const g = people.filter(x=>x.family===f); if (!g.length) continue;
     const ft = g.reduce((s,x)=>s+x.amount,0), fp = g.reduce((s,x)=>s+x.paid,0);
@@ -92,7 +92,7 @@ async function load() {
     const row = x => {
       const falta = x.amount - x.paid;
       const abono = x.paid ? `<span class="green">${$(x.paid)}</span>` : '—';
-      const fcell = falta === 0 ? '<span class="pagado">PAGADO ✓</span>' : `<span class="red">${$(falta)}</span>`;
+      const fcell = x.amount === 0 ? '<span class="muted">—</span>' : (falta === 0 ? '<span class="pagado">PAGADO ✓</span>' : `<span class="red">${$(falta)}</span>`);
       return `<tr><td>${x.name}${x.note?` <span class="note">(${x.note})</span>`:''}</td><td>${$(x.amount)}</td><td>${abono}</td><td>${fcell}</td></tr>`;
     };
     h += `<tr class="head">${row(g[0]).replace(/^<tr[^>]*>/,'').replace(/<\/tr>$/,'')}</tr>`;
