@@ -83,7 +83,7 @@ async function load() {
     <div><div class="l">Falta por cobrar</div><div class="n red">${$(total-cobrado)}</div></div></div>
     <div class="bar"><div style="width:${pct}%"></div></div>
     <p class="sub" style="margin:6px 0 0">Avance ${pct}%</p></div>`;
-  h += `<p class="cuotas">Cuotas: hijo con acompañante $3,335 · hija sin acompañante $2,635 ·<br>nieto con acompañante $1,885 · nieto solo $1,085 · bisnieta $385</p>`;
+  h += `<p class="cuotas">Cuotas: hijo con acompañante $3,377 · hija sin acompañante $2,677 ·<br>nieto con acompañante $1,927 · nieto solo $1,127 · bisnieta $385</p>`;
   for (const f of FAMS) {
     const g = people.filter(x=>x.family===f); if (!g.length) continue;
     const ft = g.reduce((s,x)=>s+x.amount,0), fp = g.reduce((s,x)=>s+x.paid,0);
