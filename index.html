@@ -119,10 +119,23 @@ async function load() {
     <div><div class="l">Total a colectar</div><div class="n gold">${$(total)}</div></div>
     <div><div class="l">Gastos hasta hoy</div><div class="n">${$(gastos)}</div></div>
     <div><div class="l">Sobra p/ otros gastos</div><div class="n green">${$(total-gastos)}</div></div></div></div>`;
+  const nm = id => { const p = people.find(x=>x.id===id); return p ? p.name : ''; };
+  const detHtml = r => {
+    const ab = [...(pay.data||[])].filter(p=>p.received_by===r).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
+    const gs = [...(sp.data||[])].filter(s=>s.receiver===r).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
+    const colA = ab.length ? ab.map(p=>`<div style="padding:4px 0;border-bottom:1px dashed #ead9bd;font-size:14px">${nm(p.person_id)}<br><b class="green">${$(p.amount)}</b></div>`).join('') : '<div style="color:#7a6a58;font-size:14px">Sin abonos</div>';
+    const colG = gs.length ? gs.map(s=>`<div style="padding:4px 0;border-bottom:1px dashed #ead9bd;font-size:14px">${expName(s.expense_id)}<br><b>${$(s.amount)}</b></div>`).join('') : '<div style="color:#7a6a58;font-size:14px">Sin gastos</div>';
+    return `<div style="display:flex;gap:14px;margin-top:10px;text-align:left">
+      <div style="flex:1"><p style="font-weight:800;color:#1e6b34;font-size:12.5px;letter-spacing:.5px">ABONÓ</p>${colA}</div>
+      <div style="flex:1"><p style="font-weight:800;color:#b3271e;font-size:12.5px;letter-spacing:.5px">SE GASTÓ</p>${colG}</div></div>`;
+  };
+  const detOpen = n => (window._det && window._det[n]) ? 'block' : 'none';
   h += `<div class="card"><p style="font-weight:800;color:#a87f14;font-size:13px;letter-spacing:.5px;margin-bottom:8px">¿A QUIÉN LE HAN ABONADO?</p><div class="sumrow">
-    <div><div class="l">Le abonaron a</div><div class="n">Emmanuel</div><div class="n green">${$(recv['Emmanuel']||0)}</div><div class="l">gastó ${$(gast['Emmanuel']||0)} · ${quedaTxt('Emmanuel')}</div></div>
-    <div><div class="l">Le abonaron a</div><div class="n">Alejandra</div><div class="n green">${$(recv['Alejandra']||0)}</div><div class="l">gastó ${$(gast['Alejandra']||0)} · ${quedaTxt('Alejandra')}</div></div>
-    ${sinAsig?`<div><div class="l">Sin asignar</div><div class="n" style="margin-top:22px">${$(sinAsig)}</div></div>`:''}</div></div>`;
+    <div onclick="toggleDet('Emmanuel')" style="cursor:pointer"><div class="l">Le abonaron a</div><div class="n">Emmanuel ▾</div><div class="n green">${$(recv['Emmanuel']||0)}</div><div class="l">gastó ${$(gast['Emmanuel']||0)} · ${quedaTxt('Emmanuel')}</div></div>
+    <div onclick="toggleDet('Alejandra')" style="cursor:pointer"><div class="l">Le abonaron a</div><div class="n">Alejandra ▾</div><div class="n green">${$(recv['Alejandra']||0)}</div><div class="l">gastó ${$(gast['Alejandra']||0)} · ${quedaTxt('Alejandra')}</div></div>
+    ${sinAsig?`<div><div class="l">Sin asignar</div><div class="n" style="margin-top:22px">${$(sinAsig)}</div></div>`:''}</div>
+    <div id="detEmmanuel" style="display:${detOpen('Emmanuel')}">${detHtml('Emmanuel')}</div>
+    <div id="detAlejandra" style="display:${detOpen('Alejandra')}">${detHtml('Alejandra')}</div></div>`;
   const byId = {}; people.forEach(x => byId[x.id] = x.name);
   const hist = [...(pay.data||[])].sort((a,b) => (b.created_at||'').localeCompare(a.created_at||''));
   const fdate = s => { if (!s) return ''; const d = new Date(s); return d.toLocaleDateString('es-MX',{day:'numeric',month:'short'}); };
@@ -151,6 +164,7 @@ async function load() {
     <div>${histHtml}</div></details>`;
   document.getElementById('app').innerHTML = h;
 }
+function toggleDet(n) { window._det = window._det || {}; window._det[n] = !window._det[n]; const el = document.getElementById('det' + n); if (el) el.style.display = window._det[n] ? 'block' : 'none'; }
 load(); setInterval(load, 30000);
 </script>
 </body>
