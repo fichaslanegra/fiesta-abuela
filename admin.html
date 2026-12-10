@@ -58,7 +58,7 @@ const sb = supabase.createClient('https://wtogcdkalzqgvjozghen.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind0b2djZGthbHpxZ3Zqb3pnaGVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3Mjc4ODcsImV4cCI6MjExMTMwMzg4N30.DfVhgce-bZtNJa_2x4sYejHcJC0eBxEahgkwv_UweMY');
 const $ = n => '$' + n.toLocaleString('es-MX');
 const FAMS = ['Pedro','Mago','Juan','Francisco','Cecilia','Esperanza'];
-let PEOPLE = [], PAYMENTS = [], EXPENSES = [], SPENDS = [], DEST = '', FILTER = '';
+let PEOPLE = [], PAYMENTS = [], EXPENSES = [], SPENDS = [], NOTES = {}, DEST = '', FILTER = '';
 function setDest(v) { DEST = v; render(); }
 function applyFilter() { document.querySelectorAll('.pcard').forEach(c => c.style.display = c.dataset.name.includes(FILTER) ? '' : 'none'); }
 async function setPayDest(id, v) {
@@ -83,13 +83,22 @@ async function entrar() {
   load();
 }
 async function load() {
-  const [p, pay, e, sp] = await Promise.all([
+  const [p, pay, e, sp, nt] = await Promise.all([
     sb.from('fiesta_people').select('*').order('sort'),
     sb.from('fiesta_payments').select('*').order('id'),
     sb.from('fiesta_expenses').select('*').order('sort'),
-    sb.from('fiesta_spends').select('*').order('id')]);
+    sb.from('fiesta_spends').select('*').order('id'),
+    sb.from('fiesta_settings').select('value').eq('key','pay_notes').maybeSingle()]);
   PEOPLE = p.data||[]; PAYMENTS = pay.data||[]; EXPENSES = e.data||[]; SPENDS = sp.data||[];
+  try { NOTES = JSON.parse(nt.data?.value || '{}'); } catch(e) { NOTES = {}; }
   render();
+}
+async function saveNote(id, v) {
+  v = (v||'').trim();
+  if (v) NOTES[id] = v; else delete NOTES[id];
+  const { error } = await sb.from('fiesta_settings').upsert({ key: 'pay_notes', value: JSON.stringify(NOTES) });
+  if (error) { alert('Error al guardar el comentario'); return; }
+  load();
 }
 function paidOf(id) { return PAYMENTS.filter(x=>x.person_id===id).reduce((s,x)=>s+x.amount,0); }
 function render() {
@@ -116,7 +125,7 @@ function render() {
     ${PAYMENTS.filter(p=>p.received_by===r).length?`<div style="margin-top:10px"><div class="dt" style="margin-bottom:2px"><b>Destino de cada abono</b> (lo que no marques queda en la bolsa):</div>${PAYMENTS.filter(p=>p.received_by===r).map(p=>{ const pn = (PEOPLE.find(x=>x.id===p.person_id)||{}).name || ''; return `<span class="pay">${pn} ${$(p.amount)} → <select onchange="setPayDest(${p.id}, this.value)" style="border:1px solid #d8c49a;border-radius:6px;padding:2px 3px;font-size:12.5px;background:#fff">
       <option value="" ${!p.destino?'selected':''}>En la bolsa</option>
       ${EXPENSES.map(e=>`<option value="${e.id}" ${String(p.destino)===String(e.id)?'selected':''}>${e.name}</option>`).join('')}
-    </select></span>`; }).join('')}</div>`:''}
+    </select> <input type="text" placeholder="Comentario: ¿dónde está?" value="${(NOTES[p.id]||'').replace(/"/g,'&quot;')}" onchange="saveNote(${p.id}, this.value)" style="border:1px solid #d8c49a;border-radius:6px;padding:3px 6px;font-size:12.5px;background:#fff;width:170px"></span>`; }).join('')}</div>`:''}
     <div class="row" style="margin-top:8px"><select id="spExp_${r}" style="border:1.5px solid #d8c49a;border-radius:9px;padding:8px;font-size:14.5px;background:#fffdf8">
       ${EXPENSES.map(e=>`<option value="${e.id}">${e.name}</option>`).join('')}</select>
     <input type="number" id="spAmt_${r}" placeholder="Cantidad" min="1">

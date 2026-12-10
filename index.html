@@ -61,11 +61,14 @@ const sb = supabase.createClient('https://wtogcdkalzqgvjozghen.supabase.co',
 const $ = n => '$' + n.toLocaleString('es-MX');
 const FAMS = ['Pedro','Mago','Juan','Francisco','Cecilia','Esperanza'];
 async function load() {
-  const [p, pay, e, sp] = await Promise.all([
+  const [p, pay, e, sp, nt] = await Promise.all([
     sb.from('fiesta_people').select('*').order('sort'),
     sb.from('fiesta_payments').select('*'),
     sb.from('fiesta_expenses').select('*').order('sort'),
-    sb.from('fiesta_spends').select('*')]);
+    sb.from('fiesta_spends').select('*'),
+    sb.from('fiesta_settings').select('value').eq('key','pay_notes').maybeSingle()]);
+  let NOTES = {};
+  try { NOTES = JSON.parse(nt.data?.value || '{}'); } catch(err) { NOTES = {}; }
   if (p.error) { document.getElementById('app').innerHTML = '<p class="sub">No se pudo cargar. Reintentando…</p>'; return; }
   const paid = {}; (pay.data||[]).forEach(x => paid[x.person_id] = (paid[x.person_id]||0) + x.amount);
   const recv = {}; let sinAsig = 0;
@@ -128,16 +131,18 @@ async function load() {
     let enBolsa = 0;
     for (const p of pays) {
       const name = nm(p.person_id);
-      if (!byPerson[name]) byPerson[name] = { total: 0, parts: {} };
+      if (!byPerson[name]) byPerson[name] = { total: 0, parts: {}, notes: [] };
       const bp = byPerson[name];
       bp.total += p.amount;
       if (p.destino) { const lbl = expName(parseInt(p.destino, 10)); bp.parts[lbl] = (bp.parts[lbl]||0) + p.amount; }
       else { bp.parts['En la bolsa'] = (bp.parts['En la bolsa']||0) + p.amount; enBolsa += p.amount; }
+      if (NOTES[p.id]) bp.notes.push(`💬 ${$(p.amount)} — ${NOTES[p.id]}`);
     }
     const rows = Object.entries(byPerson).map(([name, bp]) => {
       const destinos = Object.entries(bp.parts).map(([label, amt]) =>
         label === 'En la bolsa' ? `<div style="color:#a87f14"><b>${$(amt)}</b> en la bolsa</div>` : `<div><b>${$(amt)}</b> → ${label}</div>`).join('');
-      return `<div style="padding:6px 0;border-bottom:1px dashed #ead9bd;font-size:14.5px;text-align:left"><b>${name}</b><br><b class="green">${$(bp.total)}</b><div style="color:#5a4a36;margin-top:2px">${destinos}</div></div>`;
+      const notas = bp.notes.map(n => `<div style="color:#7a6a58;font-size:13px;margin-top:2px">${n}</div>`).join('');
+      return `<div style="padding:6px 0;border-bottom:1px dashed #ead9bd;font-size:14.5px;text-align:left"><b>${name}</b><br><b class="green">${$(bp.total)}</b><div style="color:#5a4a36;margin-top:2px">${destinos}</div>${notas}</div>`;
     }).join('');
     const totA = pays.reduce((s,p)=>s+p.amount,0), totG = sps.reduce((s,x)=>s+x.amount,0), queda = totA - totG;
     const pie = (enBolsa > 0 ? `<div style="margin-top:10px;background:#fdf3d8;border:1px solid #e5cf8f;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>En la bolsa: ${$(enBolsa)}</b> — abonos sin destino marcado, acumulados en la bolsa de ${r}</div>` : '')
