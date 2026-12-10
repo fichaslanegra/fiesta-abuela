@@ -148,8 +148,8 @@ async function load() {
     }
     const rows = Object.entries(byPerson).map(([name, bp]) => {
       const destinos = Object.entries(bp.parts).map(([label, amt]) =>
-        label === 'Sin gastar' ? `<span style="color:#a87f14"><b>${$(amt)}</b> sin gastar</span>` : `<b>${$(amt)}</b> → ${label}`).join(' · ');
-      return `<div style="padding:6px 0;border-bottom:1px dashed #ead9bd;font-size:14.5px;text-align:left"><b>${name}</b> — abonó <b class="green">${$(bp.total)}</b><br><span style="color:#5a4a36">${destinos}</span></div>`;
+        label === 'Sin gastar' ? `<div style="color:#a87f14"><b>${$(amt)}</b> sin gastar</div>` : `<div><b>${$(amt)}</b> → ${label}</div>`).join('');
+      return `<div style="padding:6px 0;border-bottom:1px dashed #ead9bd;font-size:14.5px;text-align:left"><b>${name}</b><br><b class="green">${$(bp.total)}</b><div style="color:#5a4a36;margin-top:2px">${destinos}</div></div>`;
     }).join('');
     const totA = pays.reduce((s,p)=>s+p.amount,0), totG = sps.reduce((s,x)=>s+x.amount,0), queda = totA - totG;
     const pie = queda > 0 ? `<div style="margin-top:10px;background:#fdf3d8;border:1px solid #e5cf8f;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>Sin gastar: ${$(queda)}</b> — sigue en la bolsa de ${r}, sin destino todavía</div>`
