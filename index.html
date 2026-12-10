@@ -126,9 +126,12 @@ async function load() {
     const gsG = sumBy((sp.data||[]).filter(s=>s.receiver===r), s=>expName(s.expense_id));
     const colA = abG.length ? abG.map(([n,v])=>`<div style="padding:4px 0;border-bottom:1px dashed #ead9bd;font-size:14px">${n}<br><b class="green">${$(v)}</b></div>`).join('') : '<div style="color:#7a6a58;font-size:14px">Sin abonos</div>';
     const colG = gsG.length ? gsG.map(([n,v])=>`<div style="padding:4px 0;border-bottom:1px dashed #ead9bd;font-size:14px">${n}<br><b>${$(v)}</b></div>`).join('') : '<div style="color:#7a6a58;font-size:14px">Sin gastos</div>';
+    const totA = abG.reduce((s,x)=>s+x[1],0), totG = gsG.reduce((s,x)=>s+x[1],0), queda = totA - totG;
+    const pie = queda > 0 ? `<div style="margin-top:10px;background:#fdf3d8;border:1px solid #e5cf8f;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>Sin gastar: ${$(queda)}</b> — sigue en la bolsa de ${r}, sin destino todavía</div>`
+      : queda < 0 ? `<div style="margin-top:10px;background:#f6e3e1;border:1px solid #d8a49a;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>Extra de su bolsa: ${$(-queda)}</b> — puso de más y se le recupera al final</div>` : '';
     return `<div style="display:flex;gap:14px;margin-top:10px;text-align:left">
       <div style="flex:1"><p style="font-weight:800;color:#1e6b34;font-size:12.5px;letter-spacing:.5px">ABONÓ</p>${colA}</div>
-      <div style="flex:1"><p style="font-weight:800;color:#b3271e;font-size:12.5px;letter-spacing:.5px">SE GASTÓ</p>${colG}</div></div>`;
+      <div style="flex:1"><p style="font-weight:800;color:#b3271e;font-size:12.5px;letter-spacing:.5px">SE GASTÓ</p>${colG}</div></div>${pie}`;
   };
   const detOpen = n => (window._det && window._det[n]) ? 'block' : 'none';
   h += `<div class="card"><p style="font-weight:800;color:#a87f14;font-size:13px;letter-spacing:.5px;margin-bottom:8px">¿A QUIÉN LE HAN ABONADO?</p><div class="sumrow">
