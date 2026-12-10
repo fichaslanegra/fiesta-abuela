@@ -70,9 +70,10 @@ async function load() {
   const paid = {}; (pay.data||[]).forEach(x => paid[x.person_id] = (paid[x.person_id]||0) + x.amount);
   const recv = {}; let sinAsig = 0;
   (pay.data||[]).forEach(x => { if (x.received_by) recv[x.received_by] = (recv[x.received_by]||0) + x.amount; else sinAsig += x.amount; });
-  const gast = {}; (sp.data||[]).forEach(x => { gast[x.receiver] = (gast[x.receiver]||0) + x.amount; }); 
- const abon = {}; (sp.data||[]).forEach(x => { abon[x.expense_id] = (abon[x.expense_id]||0) + x.amount; });
+  const gast = {}; (sp.data||[]).forEach(x => { gast[x.receiver] = (gast[x.receiver]||0) + x.amount; });
+  const abon = {}; (sp.data||[]).forEach(x => { abon[x.expense_id] = (abon[x.expense_id]||0) + x.amount; });
   const expName = id => { const x = (e.data||[]).find(y=>y.id===id); return x ? x.name : 'Gasto'; };
+  const quedaTxt = n => { const q = (recv[n]||0)-(gast[n]||0); return q<0 ? 'puso '+$(-q)+' extra de su bolsa' : 'le queda '+$(q); };
   const people = p.data.map(x => ({...x, paid: paid[x.id]||0}));
   const total = people.reduce((s,x)=>s+x.amount,0), cobrado = people.reduce((s,x)=>s+x.paid,0);
   const gastos = (e.data||[]).reduce((s,x)=>s+x.amount,0);
@@ -92,7 +93,7 @@ async function load() {
     const row = x => {
       const falta = x.amount - x.paid;
       const abono = x.paid ? `<span class="green">${$(x.paid)}</span>` : '—';
-      const fcell = x.amount === 0 ? '<span class="muted">—</span>' : (falta === 0 ? '<span class="pagado">PAGADO ✓</span>' : `<span class="red">${$(falta)}</span>`);
+      const fcell = x.amount === 0 ? '<span class="muted">—</span>' : (falta <= 0 ? '<span class="pagado">PAGADO ✓</span>' : `<span class="red">${$(falta)}</span>`);
       return `<tr><td>${x.name}${x.note?` <span class="note">(${x.note})</span>`:''}</td><td>${$(x.amount)}</td><td>${abono}</td><td>${fcell}</td></tr>`;
     };
     h += `<tr class="head">${row(g[0]).replace(/^<tr[^>]*>/,'').replace(/<\/tr>$/,'')}</tr>`;
@@ -102,25 +103,25 @@ async function load() {
     h += `</table>`;
   }
   h += `<div class="fam" style="background:#1e6b34">¿EN QUÉ SE GASTA?<span>${$(gastos)}</span></div><table>
-      <tr><th></th><th>COSTO</th><th>ABONADO</th><th>FALTA</th></tr>`;
+    <tr><th></th><th>COSTO</th><th>ABONADO</th><th>FALTA</th></tr>`;
   for (const x of (e.data||[])) {
     const ab = abon[x.id] || 0;
-       const abCell = ab ? `<span class="green">${$(ab)}</span>` : '—';
-       if (x.amount > 0) {
+    const abCell = ab ? `<span class="green">${$(ab)}</span>` : '—';
+    if (x.amount > 0) {
       const falta = x.amount - ab;
-              const fCell = falta <= 0 ? '<span class="pagado">CUBIERTO ✓</span>' : `<span class="red">${$(falta)}</span>`;
-              h += `<tr class="gasto"><td>${x.name}</td><td>${$(x.amount)}</td><td>${abCell}</td><td>${fCell}</td></tr>`;
+      const fCell = falta <= 0 ? '<span class="pagado">CUBIERTO ✓</span>' : `<span class="red">${$(falta)}</span>`;
+      h += `<tr class="gasto"><td>${x.name}</td><td>${$(x.amount)}</td><td>${abCell}</td><td>${fCell}</td></tr>`;
     } else {
-              h += `<tr class="gasto"><td class="muted">${x.name}</td><td class="muted">por cotizar</td><td>${abCell}</td><td class="muted">—</td></tr>`;
-           }
+      h += `<tr class="gasto"><td class="muted">${x.name}</td><td class="muted">por cotizar</td><td>${abCell}</td><td class="muted">—</td></tr>`;
+    }
   }
   h += `</table><div class="card" style="margin-top:14px"><div class="sumrow">
     <div><div class="l">Total a colectar</div><div class="n gold">${$(total)}</div></div>
     <div><div class="l">Gastos hasta hoy</div><div class="n">${$(gastos)}</div></div>
     <div><div class="l">Sobra p/ otros gastos</div><div class="n green">${$(total-gastos)}</div></div></div></div>`;
   h += `<div class="card"><p style="font-weight:800;color:#a87f14;font-size:13px;letter-spacing:.5px;margin-bottom:8px">¿A QUIÉN LE HAN ABONADO?</p><div class="sumrow">
-    <div><div class="l">Le abonaron a</div><div class="n">Emmanuel</div><div class="n green">${$(recv['Emmanuel']||0)}</div><div class="l">gastó ${$(gast['Emmanuel']||0)} · le queda ${$((recv['Emmanuel']||0)-(gast['Emmanuel']||0))}</div></div>
-    <div><div class="l">Le abonaron a</div><div class="n">Alejandra</div><div class="n green">${$(recv['Alejandra']||0)}</div><div class="l">gastó ${$(gast['Alejandra']||0)} · le queda ${$((recv['Alejandra']||0)-(gast['Alejandra']||0))}</div></div>
+    <div><div class="l">Le abonaron a</div><div class="n">Emmanuel</div><div class="n green">${$(recv['Emmanuel']||0)}</div><div class="l">gastó ${$(gast['Emmanuel']||0)} · ${quedaTxt('Emmanuel')}</div></div>
+    <div><div class="l">Le abonaron a</div><div class="n">Alejandra</div><div class="n green">${$(recv['Alejandra']||0)}</div><div class="l">gastó ${$(gast['Alejandra']||0)} · ${quedaTxt('Alejandra')}</div></div>
     ${sinAsig?`<div><div class="l">Sin asignar</div><div class="n" style="margin-top:22px">${$(sinAsig)}</div></div>`:''}</div></div>`;
   const byId = {}; people.forEach(x => byId[x.id] = x.name);
   const hist = [...(pay.data||[])].sort((a,b) => (b.created_at||'').localeCompare(a.created_at||''));
@@ -133,7 +134,7 @@ async function load() {
     const gt = g.reduce((s,p)=>s+p.amount,0);
     const sps = [...(sp.data||[])].filter(s=>s.receiver===r).sort((a,b) => (b.created_at||'').localeCompare(a.created_at||''));
     const gg = sps.reduce((s,x)=>s+x.amount,0);
-    histHtml += `<p style="font-weight:800;color:#a87f14;font-size:13.5px;letter-spacing:.4px;margin:12px 0 2px">LE ABONARON A ${r.toUpperCase()} — ${$(gt)} · GASTÓ ${$(gg)} · LE QUEDA ${$(gt-gg)}</p>` +
+    histHtml += `<p style="font-weight:800;color:#a87f14;font-size:13.5px;letter-spacing:.4px;margin:12px 0 2px">LE ABONARON A ${r.toUpperCase()} — ${$(gt)} · GASTÓ ${$(gg)} · ${gt-gg<0?'PUSO '+$(-(gt-gg))+' EXTRA DE SU BOLSA':'LE QUEDA '+$(gt-gg)}</p>` +
       (g.length ? g.map(prow).join('') : '<p style="color:#7a6a58;font-size:14px">Todavía nadie le ha abonado.</p>');
     if (sps.length) {
       histHtml += `<p style="font-weight:800;color:#b3271e;font-size:13px;letter-spacing:.4px;margin:10px 0 2px">¿EN QUÉ LO GASTÓ ${r.toUpperCase()}?</p>` +

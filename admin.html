@@ -111,7 +111,7 @@ function render() {
     const rec = recvSum(r), gas = gastSum(r), queda = rec - gas;
     const sps = SPENDS.filter(s=>s.receiver===r);
     h += `<div class="card"><div class="nm">💰 Bolsa de ${r}</div>
-    <div class="dt">Recibió <b class="green">${$(rec)}</b> · Gastó <b>${$(gas)}</b> · Le queda <b class="${queda<0?'red':'green'}">${$(queda)}</b></div>
+    <div class="dt">Recibió <b class="green">${$(rec)}</b> · Gastó <b>${$(gas)}</b> · ${queda<0?`Le queda <b>$0</b> · <b class="red">Extra de su bolsa: ${$(-queda)}</b> (por recuperar)`:`Le queda <b class="green">${$(queda)}</b>`}</div>
     ${sps.length?`<div style="margin-top:6px">${sps.map(s=>`<span class="pay">${$(s.amount)} → ${expName(s.expense_id)} <button class="b-red" onclick="delSpend(${s.id})">✕</button></span>`).join('')}</div>`:''}
     <div class="row" style="margin-top:8px"><select id="spExp_${r}" style="border:1.5px solid #d8c49a;border-radius:9px;padding:8px;font-size:14.5px;background:#fffdf8">
       ${EXPENSES.map(e=>`<option value="${e.id}">${e.name}</option>`).join('')}</select>
@@ -131,12 +131,12 @@ function render() {
           <option value="Alejandra" ${p.received_by==='Alejandra'?'selected':''}>Alejandra</option>
         </select> <button class="b-red" onclick="delPay(${p.id})">✕</button></span>`).join('');
       h += `<div class="person pcard" data-name="${x.name.toLowerCase()}"><div class="nm">${x.name}${x.note?` <span style="color:#7a6a58;font-weight:400;font-size:13px">(${x.note})</span>`:''}</div>
-        <div class="dt">Cuota ${$(x.amount)} · Abonó ${$(paid)} · ${falta===0?'<span class="pagado">PAGADO ✓</span>':`Falta <b class="red">${$(falta)}</b>`}</div>
+        <div class="dt">Cuota ${$(x.amount)} · Abonó ${$(paid)} · ${falta<0?`<span class="pagado">PAGADO ✓</span> · Extra <b class="gold">${$(-falta)}</b>`:falta===0?'<span class="pagado">PAGADO ✓</span>':`Falta <b class="red">${$(falta)}</b>`}</div>
         ${pays?`<div>${pays}</div>`:''}
-        ${falta>0?`<div class="row" style="margin-top:8px"><input type="number" id="amt${x.id}" placeholder="Cantidad" min="1" max="${falta}">
+        <div class="row" style="margin-top:8px"><input type="number" id="amt${x.id}" placeholder="Cantidad" min="1">
         <button class="b-green" onclick="addPay(${x.id},'Emmanuel')">Abonó a Emmanuel</button>
         <button class="b-gold" onclick="addPay(${x.id},'Alejandra')">Abonó a Alejandra</button></div>
-        <div class="row" style="margin-top:6px"><button class="b-gray" onclick="payAll(${x.id},${falta},'Emmanuel')">Pagó todo → Emmanuel</button>
+        ${falta>0?`<div class="row" style="margin-top:6px"><button class="b-gray" onclick="payAll(${x.id},${falta},'Emmanuel')">Pagó todo → Emmanuel</button>
         <button class="b-gray" onclick="payAll(${x.id},${falta},'Alejandra')">Pagó todo → Alejandra</button></div>`:''}</div>`;
     }
   }
@@ -158,7 +158,6 @@ async function addPay(id, recv) {
   const v = parseInt(el.value, 10);
   const x = PEOPLE.find(p=>p.id===id), falta = x.amount - paidOf(id);
   if (!v || v <= 0) { alert('Pon la cantidad del abono.'); return; }
-  if (v > falta) { alert('Ese abono pasa de lo que falta (' + $(falta) + ').'); return; }
   const r = await sb.from('fiesta_payments').insert({person_id:id, amount:v, received_by:recv});
   if (r.error) { alert('No se pudo guardar. Revisa tu internet.'); return; }
   load();
@@ -173,7 +172,6 @@ async function addSpend(recv) {
   const expId = parseInt(document.getElementById('spExp_'+recv).value, 10);
   const queda = recvSum(recv) - gastSum(recv);
   if (!v || v <= 0) { alert('Pon la cantidad a destinar.'); return; }
-  if (v > queda) { alert('A ' + recv + ' solo le quedan ' + $(queda) + ' en su bolsa.'); return; }
   const r = await sb.from('fiesta_spends').insert({receiver:recv, expense_id:expId, amount:v});
   if (r.error) { alert('No se pudo guardar. Revisa tu internet.'); return; }
   load();
