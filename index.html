@@ -121,39 +121,27 @@ async function load() {
     <div><div class="l">Sobra p/ otros gastos</div><div class="n green">${$(total-gastos)}</div></div></div></div>`;
   const nm = id => { const p = people.find(x=>x.id===id); return p ? p.name : ''; };
   const detHtml = r => {
-    const byTime = (a,b) => (a.created_at||'').localeCompare(b.created_at||'') || (a.id - b.id);
-    const pays = (pay.data||[]).filter(p=>p.received_by===r).sort(byTime);
-    const sps = (sp.data||[]).filter(s=>s.receiver===r).sort(byTime);
-    // Rastreo FIFO: cada gasto se descuenta de los abonos en el orden en que llegaron
-    const queue = pays.map(p => ({ name: nm(p.person_id), left: p.amount, parts: [] }));
-    let qi = 0;
-    for (const s of sps) {
-      let need = s.amount;
-      while (need > 0) {
-        if (qi >= queue.length) { queue.push({ name: r + ' (de su bolsa)', left: need, parts: [] }); }
-        const q = queue[qi];
-        const take = Math.min(q.left, need);
-        if (take > 0) { q.parts.push([expName(s.expense_id), take]); q.left -= take; need -= take; }
-        if (q.left === 0) qi++;
-        if (take === 0 && qi >= queue.length) break;
-      }
-    }
+    const pays = (pay.data||[]).filter(p=>p.received_by===r);
+    const sps = (sp.data||[]).filter(s=>s.receiver===r);
+    // Cada abono muestra el destino que Emmanuel le marcó; lo no marcado queda acumulado en la bolsa
     const byPerson = {};
-    for (const q of queue) {
-      if (!byPerson[q.name]) byPerson[q.name] = { total: 0, parts: {} };
-      const bp = byPerson[q.name];
-      bp.total += q.parts.reduce((s,x)=>s+x[1],0) + q.left;
-      for (const [label, amt] of q.parts) bp.parts[label] = (bp.parts[label]||0) + amt;
-      if (q.left > 0) bp.parts['Sin gastar'] = (bp.parts['Sin gastar']||0) + q.left;
+    let enBolsa = 0;
+    for (const p of pays) {
+      const name = nm(p.person_id);
+      if (!byPerson[name]) byPerson[name] = { total: 0, parts: {} };
+      const bp = byPerson[name];
+      bp.total += p.amount;
+      if (p.destino) { const lbl = expName(parseInt(p.destino, 10)); bp.parts[lbl] = (bp.parts[lbl]||0) + p.amount; }
+      else { bp.parts['En la bolsa'] = (bp.parts['En la bolsa']||0) + p.amount; enBolsa += p.amount; }
     }
     const rows = Object.entries(byPerson).map(([name, bp]) => {
       const destinos = Object.entries(bp.parts).map(([label, amt]) =>
-        label === 'Sin gastar' ? `<div style="color:#a87f14"><b>${$(amt)}</b> sin gastar</div>` : `<div><b>${$(amt)}</b> → ${label}</div>`).join('');
+        label === 'En la bolsa' ? `<div style="color:#a87f14"><b>${$(amt)}</b> en la bolsa</div>` : `<div><b>${$(amt)}</b> → ${label}</div>`).join('');
       return `<div style="padding:6px 0;border-bottom:1px dashed #ead9bd;font-size:14.5px;text-align:left"><b>${name}</b><br><b class="green">${$(bp.total)}</b><div style="color:#5a4a36;margin-top:2px">${destinos}</div></div>`;
     }).join('');
     const totA = pays.reduce((s,p)=>s+p.amount,0), totG = sps.reduce((s,x)=>s+x.amount,0), queda = totA - totG;
-    const pie = queda > 0 ? `<div style="margin-top:10px;background:#fdf3d8;border:1px solid #e5cf8f;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>Sin gastar: ${$(queda)}</b> — sigue en la bolsa de ${r}, sin destino todavía</div>`
-      : queda < 0 ? `<div style="margin-top:10px;background:#f6e3e1;border:1px solid #d8a49a;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>Extra de su bolsa: ${$(-queda)}</b> — puso de más y se le recupera al final</div>` : '';
+    const pie = (enBolsa > 0 ? `<div style="margin-top:10px;background:#fdf3d8;border:1px solid #e5cf8f;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>En la bolsa: ${$(enBolsa)}</b> — abonos sin destino marcado, acumulados en la bolsa de ${r}</div>` : '')
+      + (queda < 0 ? `<div style="margin-top:10px;background:#f6e3e1;border:1px solid #d8a49a;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>Extra de su bolsa: ${$(-queda)}</b> — puso de más y se le recupera al final</div>` : '');
     return `<div style="margin-top:8px">${rows || '<div style="color:#7a6a58;font-size:14px;text-align:left">Sin movimientos</div>'}</div>${pie}`;
   };
   const detOpen = n => (window._det && window._det[n]) ? 'block' : 'none';

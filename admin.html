@@ -113,6 +113,10 @@ function render() {
     h += `<div class="card"><div class="nm">💰 Bolsa de ${r}</div>
     <div class="dt">Recibió <b class="green">${$(rec)}</b> · Gastó <b>${$(gas)}</b> · ${queda<0?`Le queda <b>$0</b> · <b class="red">Extra de su bolsa: ${$(-queda)}</b> (por recuperar)`:`Le queda <b class="green">${$(queda)}</b>`}</div>
     ${sps.length?`<div style="margin-top:6px">${sps.map(s=>`<span class="pay">${$(s.amount)} → ${expName(s.expense_id)} <button class="b-red" onclick="delSpend(${s.id})">✕</button></span>`).join('')}</div>`:''}
+    ${PAYMENTS.filter(p=>p.received_by===r).length?`<div style="margin-top:10px"><div class="dt" style="margin-bottom:2px"><b>Destino de cada abono</b> (lo que no marques queda en la bolsa):</div>${PAYMENTS.filter(p=>p.received_by===r).map(p=>{ const pn = (PEOPLE.find(x=>x.id===p.person_id)||{}).name || ''; return `<span class="pay">${pn} ${$(p.amount)} → <select onchange="setPayDest(${p.id}, this.value)" style="border:1px solid #d8c49a;border-radius:6px;padding:2px 3px;font-size:12.5px;background:#fff">
+      <option value="" ${!p.destino?'selected':''}>En la bolsa</option>
+      ${EXPENSES.map(e=>`<option value="${e.id}" ${String(p.destino)===String(e.id)?'selected':''}>${e.name}</option>`).join('')}
+    </select></span>`; }).join('')}</div>`:''}
     <div class="row" style="margin-top:8px"><select id="spExp_${r}" style="border:1.5px solid #d8c49a;border-radius:9px;padding:8px;font-size:14.5px;background:#fffdf8">
       ${EXPENSES.map(e=>`<option value="${e.id}">${e.name}</option>`).join('')}</select>
     <input type="number" id="spAmt_${r}" placeholder="Cantidad" min="1">
