@@ -121,17 +121,40 @@ async function load() {
     <div><div class="l">Sobra p/ otros gastos</div><div class="n green">${$(total-gastos)}</div></div></div></div>`;
   const nm = id => { const p = people.find(x=>x.id===id); return p ? p.name : ''; };
   const detHtml = r => {
-    const sumBy = (arr, key) => { const m = {}; arr.forEach(x => { const k = key(x); m[k] = (m[k]||0) + x.amount; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
-    const abG = sumBy((pay.data||[]).filter(p=>p.received_by===r), p=>nm(p.person_id));
-    const gsG = sumBy((sp.data||[]).filter(s=>s.receiver===r), s=>expName(s.expense_id));
-    const colA = abG.length ? abG.map(([n,v])=>`<div style="padding:4px 0;border-bottom:1px dashed #ead9bd;font-size:14px">${n}<br><b class="green">${$(v)}</b></div>`).join('') : '<div style="color:#7a6a58;font-size:14px">Sin abonos</div>';
-    const colG = gsG.length ? gsG.map(([n,v])=>`<div style="padding:4px 0;border-bottom:1px dashed #ead9bd;font-size:14px">${n}<br><b>${$(v)}</b></div>`).join('') : '<div style="color:#7a6a58;font-size:14px">Sin gastos</div>';
-    const totA = abG.reduce((s,x)=>s+x[1],0), totG = gsG.reduce((s,x)=>s+x[1],0), queda = totA - totG;
+    const byTime = (a,b) => (a.created_at||'').localeCompare(b.created_at||'') || (a.id - b.id);
+    const pays = (pay.data||[]).filter(p=>p.received_by===r).sort(byTime);
+    const sps = (sp.data||[]).filter(s=>s.receiver===r).sort(byTime);
+    // Rastreo FIFO: cada gasto se descuenta de los abonos en el orden en que llegaron
+    const queue = pays.map(p => ({ name: nm(p.person_id), left: p.amount, parts: [] }));
+    let qi = 0;
+    for (const s of sps) {
+      let need = s.amount;
+      while (need > 0) {
+        if (qi >= queue.length) { queue.push({ name: r + ' (de su bolsa)', left: need, parts: [] }); }
+        const q = queue[qi];
+        const take = Math.min(q.left, need);
+        if (take > 0) { q.parts.push([expName(s.expense_id), take]); q.left -= take; need -= take; }
+        if (q.left === 0) qi++;
+        if (take === 0 && qi >= queue.length) break;
+      }
+    }
+    const byPerson = {};
+    for (const q of queue) {
+      if (!byPerson[q.name]) byPerson[q.name] = { total: 0, parts: {} };
+      const bp = byPerson[q.name];
+      bp.total += q.parts.reduce((s,x)=>s+x[1],0) + q.left;
+      for (const [label, amt] of q.parts) bp.parts[label] = (bp.parts[label]||0) + amt;
+      if (q.left > 0) bp.parts['Sin gastar'] = (bp.parts['Sin gastar']||0) + q.left;
+    }
+    const rows = Object.entries(byPerson).map(([name, bp]) => {
+      const destinos = Object.entries(bp.parts).map(([label, amt]) =>
+        label === 'Sin gastar' ? `<span style="color:#a87f14"><b>${$(amt)}</b> sin gastar</span>` : `<b>${$(amt)}</b> → ${label}`).join(' · ');
+      return `<div style="padding:6px 0;border-bottom:1px dashed #ead9bd;font-size:14.5px;text-align:left"><b>${name}</b> — abonó <b class="green">${$(bp.total)}</b><br><span style="color:#5a4a36">${destinos}</span></div>`;
+    }).join('');
+    const totA = pays.reduce((s,p)=>s+p.amount,0), totG = sps.reduce((s,x)=>s+x.amount,0), queda = totA - totG;
     const pie = queda > 0 ? `<div style="margin-top:10px;background:#fdf3d8;border:1px solid #e5cf8f;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>Sin gastar: ${$(queda)}</b> — sigue en la bolsa de ${r}, sin destino todavía</div>`
       : queda < 0 ? `<div style="margin-top:10px;background:#f6e3e1;border:1px solid #d8a49a;border-radius:9px;padding:7px 10px;font-size:14px;text-align:left">💰 <b>Extra de su bolsa: ${$(-queda)}</b> — puso de más y se le recupera al final</div>` : '';
-    return `<div style="display:flex;gap:14px;margin-top:10px;text-align:left">
-      <div style="flex:1"><p style="font-weight:800;color:#1e6b34;font-size:12.5px;letter-spacing:.5px">ABONÓ</p>${colA}</div>
-      <div style="flex:1"><p style="font-weight:800;color:#b3271e;font-size:12.5px;letter-spacing:.5px">SE GASTÓ</p>${colG}</div></div>${pie}`;
+    return `<div style="margin-top:8px">${rows || '<div style="color:#7a6a58;font-size:14px;text-align:left">Sin movimientos</div>'}</div>${pie}`;
   };
   const detOpen = n => (window._det && window._det[n]) ? 'block' : 'none';
   h += `<div class="card"><p style="font-weight:800;color:#a87f14;font-size:13px;letter-spacing:.5px;margin-bottom:8px">¿A QUIÉN LE HAN ABONADO?</p><div class="sumrow">
