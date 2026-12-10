@@ -93,7 +93,7 @@ async function load() {
     const row = x => {
       const falta = x.amount - x.paid;
       const abono = x.paid ? `<span class="green">${$(x.paid)}</span>` : '—';
-      const fcell = x.amount === 0 ? '<span class="muted">—</span>' : (falta <= 0 ? '<span class="pagado">PAGADO ✓</span>' : `<span class="red">${$(falta)}</span>`);
+      const fcell = x.amount === 0 ? '<span class="muted">—</span>' : (falta < 0 ? `<span class="pagado">PAGADO ✓</span><br><span class="gold" style="font-size:12.5px;font-weight:700">extra ${$(-falta)}</span>` : falta === 0 ? '<span class="pagado">PAGADO ✓</span>' : `<span class="red">${$(falta)}</span>`);
       return `<tr><td>${x.name}${x.note?` <span class="note">(${x.note})</span>`:''}</td><td>${$(x.amount)}</td><td>${abono}</td><td>${fcell}</td></tr>`;
     };
     h += `<tr class="head">${row(g[0]).replace(/^<tr[^>]*>/,'').replace(/<\/tr>$/,'')}</tr>`;
