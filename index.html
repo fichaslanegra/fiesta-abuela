@@ -61,14 +61,17 @@ const sb = supabase.createClient('https://wtogcdkalzqgvjozghen.supabase.co',
 const $ = n => '$' + n.toLocaleString('es-MX');
 const FAMS = ['Pedro','Mago','Juan','Francisco','Cecilia','Esperanza'];
 async function load() {
-  const [p, pay, e, sp, nt] = await Promise.all([
+  const [p, pay, e, sp, nt, pn] = await Promise.all([
     sb.from('fiesta_people').select('*').order('sort'),
     sb.from('fiesta_payments').select('*'),
     sb.from('fiesta_expenses').select('*').order('sort'),
     sb.from('fiesta_spends').select('*'),
-    sb.from('fiesta_settings').select('value').eq('key','pay_notes').maybeSingle()]);
+    sb.from('fiesta_settings').select('value').eq('key','pay_notes').maybeSingle(),
+    sb.from('fiesta_settings').select('value').eq('key','person_notes').maybeSingle()]);
   let NOTES = {};
   try { NOTES = JSON.parse(nt.data?.value || '{}'); } catch(err) { NOTES = {}; }
+  let PNOTES = {};
+  try { PNOTES = JSON.parse(pn.data?.value || '{}'); } catch(err) { PNOTES = {}; }
   if (p.error) { document.getElementById('app').innerHTML = '<p class="sub">No se pudo cargar. Reintentando…</p>'; return; }
   const paid = {}; (pay.data||[]).forEach(x => paid[x.person_id] = (paid[x.person_id]||0) + x.amount);
   const recv = {}; let sinAsig = 0;
@@ -97,7 +100,7 @@ async function load() {
       const falta = x.amount - x.paid;
       const abono = x.paid ? `<span class="green">${$(x.paid)}</span>` : '—';
       const fcell = x.amount === 0 ? '<span class="muted">—</span>' : (falta < 0 ? `<span class="pagado">PAGADO ✓</span><br><span class="gold" style="font-size:12.5px;font-weight:700">extra ${$(-falta)}</span>` : falta === 0 ? '<span class="pagado">PAGADO ✓</span>' : `<span class="red">${$(falta)}</span>`);
-      return `<tr><td>${x.name}${x.note?` <span class="note">(${x.note})</span>`:''}</td><td>${$(x.amount)}</td><td>${abono}</td><td>${fcell}</td></tr>`;
+      return `<tr><td>${x.name}${x.note?` <span class="note">(${x.note})</span>`:''}${PNOTES[x.id]?`<br><span class="note">📝 ${PNOTES[x.id]}</span>`:''}</td><td>${$(x.amount)}</td><td>${abono}</td><td>${fcell}</td></tr>`;
     };
     h += `<tr class="head">${row(g[0]).replace(/^<tr[^>]*>/,'').replace(/<\/tr>$/,'')}</tr>`;
     const nietos = g.slice(1).filter(x=>!x.note), bis = g.slice(1).filter(x=>x.note);
