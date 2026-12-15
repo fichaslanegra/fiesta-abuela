@@ -59,7 +59,7 @@ const sb = supabase.createClient('https://wtogcdkalzqgvjozghen.supabase.co',
 const $ = n => '$' + n.toLocaleString('es-MX');
 const fmtAmt = a => a < 0 ? '−' + $(-a) + ' (resta)' : $(a);
 const FAMS = ['Pedro','Mago','Juan','Francisco','Cecilia','Esperanza'];
-let PEOPLE = [], PAYMENTS = [], EXPENSES = [], SPENDS = [], NOTES = {}, DEST = '', FILTER = '';
+let PEOPLE = [], PAYMENTS = [], EXPENSES = [], SPENDS = [], NOTES = {}, PNOTES = {}, DEST = '', FILTER = '';
 function setDest(v) { DEST = v; render(); }
 function applyFilter() { document.querySelectorAll('.pcard').forEach(c => c.style.display = c.dataset.name.includes(FILTER) ? '' : 'none'); }
 async function setPayDest(id, v) {
@@ -84,15 +84,23 @@ async function entrar() {
   load();
 }
 async function load() {
-  const [p, pay, e, sp, nt] = await Promise.all([
+  const [p, pay, e, sp, nt, pn] = await Promise.all([
     sb.from('fiesta_people').select('*').order('sort'),
     sb.from('fiesta_payments').select('*').order('id'),
     sb.from('fiesta_expenses').select('*').order('sort'),
     sb.from('fiesta_spends').select('*').order('id'),
-    sb.from('fiesta_settings').select('value').eq('key','pay_notes').maybeSingle()]);
+    sb.from('fiesta_settings').select('value').eq('key','pay_notes').maybeSingle(),
+    sb.from('fiesta_settings').select('value').eq('key','person_notes').maybeSingle()]);
   PEOPLE = p.data||[]; PAYMENTS = pay.data||[]; EXPENSES = e.data||[]; SPENDS = sp.data||[];
   try { NOTES = JSON.parse(nt.data?.value || '{}'); } catch(e) { NOTES = {}; }
+  try { PNOTES = JSON.parse(pn.data?.value || '{}'); } catch(e) { PNOTES = {}; }
   render();
+}
+async function savePNote(id, v) {
+  v = (v||'').trim();
+  if (v) PNOTES[id] = v; else delete PNOTES[id];
+  const { error } = await sb.from('fiesta_settings').upsert({ key: 'person_notes', value: JSON.stringify(PNOTES) });
+  if (error) { alert('Error al guardar la nota'); return; }
 }
 async function saveNote(id, v) {
   v = (v||'').trim();
@@ -147,6 +155,7 @@ function render() {
       h += `<div class="person pcard" data-name="${x.name.toLowerCase()}"><div class="nm">${x.name}${x.note?` <span style="color:#7a6a58;font-weight:400;font-size:13px">(${x.note})</span>`:''}</div>
         <div class="dt">Cuota ${$(x.amount)} · Abonó ${$(paid)} · ${falta<0?`<span class="pagado">PAGADO ✓</span> · Extra <b class="gold">${$(-falta)}</b>`:falta===0?'<span class="pagado">PAGADO ✓</span>':`Falta <b class="red">${$(falta)}</b>`}</div>
         ${pays?`<div>${pays}</div>`:''}
+        <div class="row" style="margin-top:6px"><input type="text" placeholder="📝 Nota (ej. su abono lo dará directo a un pago)" value="${(PNOTES[x.id]||'').replace(/"/g,'&quot;')}" onchange="savePNote(${x.id}, this.value)" style="flex:1;border:1.5px solid #d8c49a;border-radius:9px;padding:8px 10px;font-size:14px;background:#fffdf8"></div>
         <div class="row" style="margin-top:8px"><input type="number" id="amt${x.id}" placeholder="Cantidad" min="1">
         <button class="b-green" onclick="addPay(${x.id},'Emmanuel')">Abonó a Emmanuel</button>
         <button class="b-gold" onclick="addPay(${x.id},'Alejandra')">Abonó a Alejandra</button></div>
