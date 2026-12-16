@@ -115,7 +115,12 @@ async function load() {
     const ab = abon[x.id] || 0;
     const byRecv = {};
     (sp.data||[]).filter(s => s.expense_id === x.id).forEach(s => { byRecv[s.receiver] = (byRecv[s.receiver]||0) + s.amount; });
-    const detX = Object.entries(byRecv).map(([r, a]) => `<br><span style="font-size:12px;color:#7a6a58">de ${r}: ${$(a)}</span>`).join('');
+    const pnm = pid => { const pp = people.find(q => q.id === pid); return pp ? pp.name : ''; };
+    const detX = Object.entries(byRecv).map(([r, a]) => {
+      const fund = (pay.data||[]).filter(p => p.received_by === r && p.destino != null && String(p.destino) === String(x.id));
+      const fundTxt = fund.length ? `<br><span style="font-size:11.5px;color:#9a8a76">↳ se lo abonaron a ${r}: ${fund.map(p => `${pnm(p.person_id)} ${$(p.amount)}`).join(', ')}</span>` : '';
+      return `<br><span style="font-size:12px;color:#7a6a58">de ${r}: ${$(a)}</span>${fundTxt}`;
+    }).join('');
     const abCell = ab ? `<span class="green">${$(ab)}</span>${detX}` : '—';
     if (x.amount > 0) {
       const falta = x.amount - ab;
