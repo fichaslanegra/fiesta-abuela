@@ -77,7 +77,7 @@ async function load() {
   const recv = {}; let sinAsig = 0;
   (pay.data||[]).forEach(x => { if (x.received_by) recv[x.received_by] = (recv[x.received_by]||0) + x.amount; else sinAsig += x.amount; });
   const gast = {}; (sp.data||[]).forEach(x => { gast[x.receiver] = (gast[x.receiver]||0) + x.amount; });
-  const RECVS = ['Emmanuel','Alejandra', ...[...new Set([...Object.keys(recv), ...Object.keys(gast)])].filter(n => n!=='Emmanuel' && n!=='Alejandra').sort()];
+  const RECVS = ['Emmanuel','Alejandra','Cecy'];
   const abon = {}; (sp.data||[]).forEach(x => { abon[x.expense_id] = (abon[x.expense_id]||0) + x.amount; });
   const expName = id => { const x = (e.data||[]).find(y=>y.id===id); return x ? x.name : 'Gasto'; };
   const quedaTxt = n => { const q = (recv[n]||0)-(gast[n]||0); return q<0 ? 'puso '+$(-q)+' extra de su bolsa' : 'le queda '+$(q); };

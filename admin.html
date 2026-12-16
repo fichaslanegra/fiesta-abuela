@@ -115,7 +115,7 @@ function render() {
   const cobrado = PEOPLE.reduce((s,x)=>s+paidOf(x.id),0);
   const gastos = EXPENSES.reduce((s,x)=>s+x.amount,0);
   const pct = total ? Math.round(cobrado/total*100) : 0;
-  const RECVS = ['Emmanuel','Alejandra', ...[...new Set(PAYMENTS.map(p=>p.received_by).filter(Boolean))].filter(n => n!=='Emmanuel' && n!=='Alejandra')];
+  const RECVS = ['Emmanuel','Alejandra','Cecy'];
   let h = `<div class="card"><div class="sumrow">
     <div><div class="l">Se colecta</div><div class="n">${$(total)}</div></div>
     <div><div class="l">Ya se abonó</div><div class="n green">${$(cobrado)}</div></div>
