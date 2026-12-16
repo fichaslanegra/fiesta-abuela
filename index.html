@@ -120,7 +120,10 @@ async function load() {
     const detX = Object.entries(byRecv).map(([r, a]) => `<br><span style="font-size:12px;color:#7a6a58">de ${r}: ${$(a)}</span>`).join('');
     const fundLines = Object.keys(byRecv).map(r => {
       const fund = (pay.data||[]).filter(p => p.received_by === r && p.destino != null && String(p.destino) === String(x.id));
-      return fund.length ? `↳ se lo abonaron a ${r}: ${fund.map(p => `${pnm(p.person_id)} ${$(p.amount)}`).join(' · ')}` : '';
+      const byPerson = {};
+      fund.forEach(p => { byPerson[p.person_id] = (byPerson[p.person_id]||0) + p.amount; });
+      const parts = Object.entries(byPerson).map(([pid, a]) => `${pnm(+pid)} ${$(a)}`);
+      return parts.length ? `↳ se lo abonaron a ${r}: ${parts.join(' · ')}` : '';
     }).filter(Boolean);
     const detRow = fundLines.length ? `<tr class="gasto-det"><td colspan="4">${fundLines.join('<br>')}</td></tr>` : '';
     const abCell = ab ? `<span class="green">${$(ab)}</span>${detX}` : '—';
