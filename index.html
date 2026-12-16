@@ -77,6 +77,7 @@ async function load() {
   const recv = {}; let sinAsig = 0;
   (pay.data||[]).forEach(x => { if (x.received_by) recv[x.received_by] = (recv[x.received_by]||0) + x.amount; else sinAsig += x.amount; });
   const gast = {}; (sp.data||[]).forEach(x => { gast[x.receiver] = (gast[x.receiver]||0) + x.amount; });
+  const RECVS = ['Emmanuel','Alejandra', ...[...new Set([...Object.keys(recv), ...Object.keys(gast)])].filter(n => n!=='Emmanuel' && n!=='Alejandra').sort()];
   const abon = {}; (sp.data||[]).forEach(x => { abon[x.expense_id] = (abon[x.expense_id]||0) + x.amount; });
   const expName = id => { const x = (e.data||[]).find(y=>y.id===id); return x ? x.name : 'Gasto'; };
   const quedaTxt = n => { const q = (recv[n]||0)-(gast[n]||0); return q<0 ? 'puso '+$(-q)+' extra de su bolsa' : 'le queda '+$(q); };
@@ -154,18 +155,16 @@ async function load() {
   };
   const detOpen = n => (window._det && window._det[n]) ? 'block' : 'none';
   h += `<div class="card"><p style="font-weight:800;color:#a87f14;font-size:13px;letter-spacing:.5px;margin-bottom:8px">¿A QUIÉN LE HAN ABONADO?</p><div class="sumrow">
-    <div onclick="toggleDet('Emmanuel')" style="cursor:pointer"><div class="l">Le abonaron a</div><div class="n">Emmanuel ▾</div><div class="n green">${$(recv['Emmanuel']||0)}</div><div class="l">gastó ${$(gast['Emmanuel']||0)} · ${quedaTxt('Emmanuel')}</div></div>
-    <div onclick="toggleDet('Alejandra')" style="cursor:pointer"><div class="l">Le abonaron a</div><div class="n">Alejandra ▾</div><div class="n green">${$(recv['Alejandra']||0)}</div><div class="l">gastó ${$(gast['Alejandra']||0)} · ${quedaTxt('Alejandra')}</div></div>
+    ${RECVS.map(n => `<div onclick="toggleDet('${n}')" style="cursor:pointer"><div class="l">Le abonaron a</div><div class="n">${n} ▾</div><div class="n green">${$(recv[n]||0)}</div><div class="l">gastó ${$(gast[n]||0)} · ${quedaTxt(n)}</div></div>`).join('')}
     ${sinAsig?`<div><div class="l">Sin asignar</div><div class="n" style="margin-top:22px">${$(sinAsig)}</div></div>`:''}</div>
-    <div id="detEmmanuel" style="display:${detOpen('Emmanuel')}">${detHtml('Emmanuel')}</div>
-    <div id="detAlejandra" style="display:${detOpen('Alejandra')}">${detHtml('Alejandra')}</div></div>`;
+    ${RECVS.map(n => `<div id="det${n}" style="display:${detOpen(n)}">${detHtml(n)}</div>`).join('')}</div>`;
   const byId = {}; people.forEach(x => byId[x.id] = x.name);
   const hist = [...(pay.data||[])].sort((a,b) => (b.created_at||'').localeCompare(a.created_at||''));
   const fdate = s => { if (!s) return ''; const d = new Date(s); return d.toLocaleDateString('es-MX',{day:'numeric',month:'short'}); };
   const prow = p => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #ead9bd;font-size:14.5px">
       <span><b>${byId[p.person_id]||''}</b> abonó <b class="green">${$(p.amount)}</b>${p.created_at?`<br><span style="color:#7a6a58;font-size:13px">${fdate(p.created_at)}</span>`:''}</span></div>`;
   let histHtml = '';
-  for (const r of ['Emmanuel','Alejandra']) {
+  for (const r of RECVS) {
     const g = hist.filter(p => p.received_by === r);
     const gt = g.reduce((s,p)=>s+p.amount,0);
     const sps = [...(sp.data||[])].filter(s=>s.receiver===r).sort((a,b) => (b.created_at||'').localeCompare(a.created_at||''));
