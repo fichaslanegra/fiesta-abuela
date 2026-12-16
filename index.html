@@ -43,6 +43,7 @@
   .note { color: #7a6a58; font-size: 13px; }
   .pagado { color: #1e6b34; font-weight: 800; }
   .gasto td { font-size: 15px; }
+  .gasto-det td { white-space: normal; text-align: left; font-size: 12px; color: #7a6a58; padding: 0 2px 9px 16px; line-height: 1.5; }
   .muted { color: #9a8a74; }
   .foot { text-align: center; color: #7a6a58; font-size: 12.5px; margin-top: 18px; line-height: 1.6; }
 </style>
@@ -116,18 +117,19 @@ async function load() {
     const byRecv = {};
     (sp.data||[]).filter(s => s.expense_id === x.id).forEach(s => { byRecv[s.receiver] = (byRecv[s.receiver]||0) + s.amount; });
     const pnm = pid => { const pp = people.find(q => q.id === pid); return pp ? pp.name : ''; };
-    const detX = Object.entries(byRecv).map(([r, a]) => {
+    const detX = Object.entries(byRecv).map(([r, a]) => `<br><span style="font-size:12px;color:#7a6a58">de ${r}: ${$(a)}</span>`).join('');
+    const fundLines = Object.keys(byRecv).map(r => {
       const fund = (pay.data||[]).filter(p => p.received_by === r && p.destino != null && String(p.destino) === String(x.id));
-      const fundTxt = fund.length ? `<br><span style="font-size:11.5px;color:#9a8a76">↳ se lo abonaron a ${r}: ${fund.map(p => `${pnm(p.person_id)} ${$(p.amount)}`).join(', ')}</span>` : '';
-      return `<br><span style="font-size:12px;color:#7a6a58">de ${r}: ${$(a)}</span>${fundTxt}`;
-    }).join('');
+      return fund.length ? `↳ se lo abonaron a ${r}: ${fund.map(p => `${pnm(p.person_id)} ${$(p.amount)}`).join(' · ')}` : '';
+    }).filter(Boolean);
+    const detRow = fundLines.length ? `<tr class="gasto-det"><td colspan="4">${fundLines.join('<br>')}</td></tr>` : '';
     const abCell = ab ? `<span class="green">${$(ab)}</span>${detX}` : '—';
     if (x.amount > 0) {
       const falta = x.amount - ab;
       const fCell = falta <= 0 ? '<span class="pagado">CUBIERTO ✓</span>' : `<span class="red">${$(falta)}</span>`;
-      h += `<tr class="gasto"><td>${x.name}</td><td>${$(x.amount)}</td><td>${abCell}</td><td>${fCell}</td></tr>`;
+      h += `<tr class="gasto"><td>${x.name}</td><td>${$(x.amount)}</td><td>${abCell}</td><td>${fCell}</td></tr>` + detRow;
     } else {
-      h += `<tr class="gasto"><td class="muted">${x.name}</td><td class="muted">por cotizar</td><td>${abCell}</td><td class="muted">—</td></tr>`;
+      h += `<tr class="gasto"><td class="muted">${x.name}</td><td class="muted">por cotizar</td><td>${abCell}</td><td class="muted">—</td></tr>` + detRow;
     }
   }
   h += `</table><div class="card" style="margin-top:14px"><div class="sumrow">
