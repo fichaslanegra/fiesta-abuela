@@ -113,7 +113,10 @@ async function load() {
     <tr><th></th><th>COSTO</th><th>ABONADO</th><th>FALTA</th></tr>`;
   for (const x of (e.data||[])) {
     const ab = abon[x.id] || 0;
-    const abCell = ab ? `<span class="green">${$(ab)}</span>` : '—';
+    const byRecv = {};
+    (sp.data||[]).filter(s => s.expense_id === x.id).forEach(s => { byRecv[s.receiver] = (byRecv[s.receiver]||0) + s.amount; });
+    const detX = Object.entries(byRecv).map(([r, a]) => `<br><span style="font-size:12px;color:#7a6a58">de ${r}: ${$(a)}</span>`).join('');
+    const abCell = ab ? `<span class="green">${$(ab)}</span>${detX}` : '—';
     if (x.amount > 0) {
       const falta = x.amount - ab;
       const fCell = falta <= 0 ? '<span class="pagado">CUBIERTO ✓</span>' : `<span class="red">${$(falta)}</span>`;
